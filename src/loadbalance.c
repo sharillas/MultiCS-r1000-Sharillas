@@ -590,6 +590,13 @@ int srvtab_arrange(struct cardserver_data *cs, ECM_DATA *ecm, int bestone )
 		// v1.55 ARBITER: reader de confianca NAO participa na rotacao normal
 		// (so e perguntado para validar CWs - ver DCW ARBITER no perfil)
 		if ( srv->arbiter ) { srv = srv->next; continue; }
+		// v1.71 DCW PROBE YES: reader que respondeu CW a uma ECM lixo (nao decifra) fica de fora neste caid
+		if ( (cs->option.dcw.probe==2) && srv->probe_fake && (srv->probe_fake_caid==ecm->caid) ) {
+			// continua a sondar de tempos a tempos (se passar a recusar o lixo volta a ser usado)
+			if ( srv->busy && srv->probe_active && ((srv->probe_time+PROBE_TIMEOUT)<ticks) ) probe_timeout(srv);
+			else if ( !srv->busy && !srv->probe_active && (srv->handle>0) && ((int32_t)(ticks-srv->probe_next)>=0) ) probe_retest(srv, cs, ecm);
+			srv = srv->next; continue;
+		}
 		if ( !IS_DISABLED(srv->flags)&&(srv->connection.status>0) )
 		if (
 			( cs->option.fallownewcamd && (srv->type==TYPE_NEWCAMD) )
@@ -621,6 +628,8 @@ int srvtab_arrange(struct cardserver_data *cs, ECM_DATA *ecm, int bestone )
 					if (ecm->server[i].srvid==srv->id) break;
 				}
 				if ( (i>=20)||(ecm->server[i].srvid!=srv->id) ) {
+					// v1.71 DCW PROBE: sonda sem resposta -> liberta o reader (sem o desligar)
+					if ( srv->busy && srv->probe_active && ((srv->probe_time+PROBE_TIMEOUT)<ticks) ) probe_timeout(srv);
 					// Check for ECM TIMEOUT
 					if ( (srv->busy)&&((srv->lastecmtime+9000)<ticks) ) { // timeout
 						mlogf(LOGWARNING,getdbgflag(DBG_SERVER,0,srv->id)," ??? server (%s:%d) doesnt send ecm answer\n", srv->host->name,srv->port);

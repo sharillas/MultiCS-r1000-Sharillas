@@ -264,6 +264,12 @@ void cs_srv_recvmsg(struct server_data *srv)
 					pthread_mutex_unlock(&prg.lockecm); //###
 					break;
 				}
+				// v1.71 DCW PROBE: resposta a uma sonda de integridade (nao e' um ECM real)
+				if ( srv->probe_active && (ecm==srv->probe_ecm) ) {
+					probe_reply( srv, ecm, (buf[2]==0x10) ? (buf+3) : NULL );
+					pthread_mutex_unlock(&prg.lockecm); //###
+					break;
+				}
 				// check for ECM???
 				if (ecm->hash!=srv->ecm.hash) {
 					mlogf(LOGWARNING,getdbgflag(DBG_SERVER,0,srv->id)," [!] dcw error from server (%s:%d), ecm deleted!!!\n",srv->host->name,srv->port);
@@ -318,6 +324,7 @@ void cs_srv_recvmsg(struct server_data *srv)
 						srv_cstatadd( srv, cs->id, 1 , srv->lastecmoktime);
 					}
 #endif
+					probe_after_good( srv, ecm, buf+3 ); // v1.71 DCW PROBE (reader livre: sonda de integridade)
 					pthread_mutex_unlock(&prg.lockecm); //###
 				}
 				else {

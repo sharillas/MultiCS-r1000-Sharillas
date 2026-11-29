@@ -1119,6 +1119,7 @@ void ecm_setdcwdata( ECM_DATA *ecm, uint8_t dcw[16], int srctype, int srcid )
 		if (agree_need < 1) agree_need = 1;
 		int same = 0;
 		int ai;
+		uint32_t agrp[8]; int nagrp = 0; // v1.71 DCW PROBE YES: readers do mesmo backend contam 1x
 		for (ai=0; ai<ecm->server_totalsent; ai++) {
 			// v1.63.2 FIX: o dcwcmp16 devolve VERDADEIRO quando IGUAL - o ! inverteu
 			// o consenso (contava as fontes que DISCORDAM). Agora conta as iguais.
@@ -1126,7 +1127,16 @@ void ecm_setdcwdata( ECM_DATA *ecm, uint8_t dcw[16], int srctype, int srcid )
 				uint8_t sdcw[16];
 				memcpy(sdcw, ecm->server[ai].dcw, 16);
 				dcw_profile_xform(cs, ecm, sdcw); // v1.70.19: mesma saida que o dcw recebido
-				if ( dcwcmp16(sdcw, dcw) ) same++;
+				if ( dcwcmp16(sdcw, dcw) ) {
+					struct server_data *gs = (cs->option.dcw.probe==2) ? getsrvbyid(ecm->server[ai].srvid) : NULL;
+					if ( gs && gs->probe_group && gs->probe_ghave ) {
+						int gi, dup = 0;
+						for (gi=0; gi<nagrp; gi++) if (agrp[gi]==gs->probe_group) { dup = 1; break; }
+						if (dup) continue; // mesmo backend ja contado
+						if (nagrp<8) agrp[nagrp++] = gs->probe_group;
+					}
+					same++;
+				}
 			}
 		}
 		if (same >= agree_need) {

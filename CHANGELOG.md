@@ -1,3 +1,12 @@
+## v1.70.20 (2026-11-29) — `DCW PROBE`: sondas de integridade dos readers (detetar emulador/gerador sem card)
+- **Problema**: os servidores gallo07 devolvem CWs bem formadas (checksum certo, rotação de meia-CW a cada 15 s) que **não** são as do card; respondem até a ECMs com payload aleatório e a sids inexistentes. O `DCW HALFROTATE` não os apanha (a cadeia é perfeita) e o `DCW AGREE: 2` fica satisfeito porque os servidores partilham o mesmo backend.
+- **Novo `DCW PROBE: NO|LOG|YES`** (por perfil) e `DCW PROBE INTERVAL: <s>` (def. 300). Só readers **Newcamd**. Logo a seguir a uma CW boa (reader livre) o MultiCS envia ao reader, de tempos a tempos:
+  1. uma **ECM lixo** (cabeçalho da ECM real, resto aleatório; igual para todos os readers da mesma ronda). Um card real não devolve CW; se o reader devolver, fica marcado como `não decifra`;
+  2. ~60 s depois, a **mesma ECM real repetida**: um card devolve sempre a mesma CW; CW diferente = depende do tempo.
+- `LOG`: só regista (`probe:` no log) e conta. `YES`: o reader que respondeu ao lixo é excluído **nesse caid** (continua a ser re-testado) e o `DCW AGREE` conta **backends distintos** (readers que dão a mesma CW ao mesmo lixo contam 1x).
+- Sonda sem resposta liberta o reader sem o desligar (6 s). Desligado por defeito (`NO`); CCcam/CS378X/CAMD35 ainda não são sondados.
+- Compila limpo (gcc, gnu90, `-fpack-struct`, 64 bits); 32 bits e teste ao vivo no VPS em modo `LOG`.
+
 ## v1.70.19 (2026-11-24) — `DCW AGREE` deixa de bloquear com `DCW SWAP` / `DCW CAK7`
 - **Correção**: com `DCW SWAP: YES` ou `DCW CAK7: YES` num perfil com `DCW AGREE: 2` (ou mais), a box ficava sem nenhuma CW (`decode failed to CCcam client`, `agree: so 0/2`). O consenso comparava a CW **já transformada** com as CWs **cruas** guardadas de cada reader, por isso nunca havia acordo e o ECM ficava retido até ao timeout.
 - A transformação de saída (CAK7 / CAK7 INVERSE / SWAP) passou para uma única função, aplicada tanto à CW recebida como às cópias dos readers antes de o `agree` as comparar. Sem SWAP/CAK7 o comportamento é igual ao anterior.

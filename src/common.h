@@ -13,7 +13,7 @@
 #define REVISION_STR  "1000"
 
 #ifndef VERSION_STR
-#define VERSION_STR "1.70.19"
+#define VERSION_STR "1.70.20"
 #endif
 
 #ifndef GIT_COMMIT

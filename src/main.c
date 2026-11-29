@@ -440,6 +440,7 @@ void forward_cs378x(ECM_DATA *ecm);
 
 #include "cli-common.c"
 #include "cli-newcamd.c"
+#include "probe.c" // v1.71 DCW PROBE: sondas de integridade dos readers
 #ifdef CCCAM_CLI
 #include "cli-cccam.c"
 #endif

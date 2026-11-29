@@ -463,6 +463,8 @@ struct cardserver_data
 			uint32_t arbiter_rate; // v1.55 DCW ARBITER RATE: % dos ECMs validados (0=off, 100=todos)
 			uint8_t agree;         // v1.55.1 DCW AGREE: N fontes com a MESMA CW p/ aceitar (0/1=off)
 			uint16_t arbiter_defmax; // v1.61.2 DCW ARBITER MAX: cap de validacoes/min por cliente (0=off)
+			uint8_t probe;           // v1.71 DCW PROBE: 0=off 1=LOG (so regista) 2=ENFORCE (exclui reader que responde a ECM lixo)
+			uint32_t probe_interval; // v1.71 DCW PROBE INTERVAL: segundos entre rondas de sondas por reader (def 300)
 		} dcw;
 
 #define SILENT_NOK_DELAY 2500 // ms: NOK adiado e enviado antes do timeout da box
@@ -803,6 +805,26 @@ struct PACK server_data
 	int ecmperhr;
 	int hits;
 
+	// v1.71 DCW PROBE: sondas de integridade por reader newcamd (ECM lixo / ECM repetida).
+	// Um card real nao responde a uma ECM lixo e devolve sempre a mesma CW para a mesma ECM.
+	ECM_DATA *probe_ecm;      // ECM sintetica da sonda (malloc na 1a sonda)
+	uint8_t probe_active;     // 0=nenhuma em voo, 1=lixo em voo, 2=repeticao em voo
+	uint8_t probe_stage;      // 0=proxima sonda e' lixo, 1=proxima e' repeticao
+	uint8_t probe_fake;       // a ultima sonda lixo recebeu CW (o reader nao decifra)
+	uint8_t probe_ghave;      // probe_gcw valido (resposta CW a ECM lixo na ronda probe_round)
+	uint16_t probe_fake_caid; // caid onde foi detetado
+	uint32_t probe_time;      // tick do envio da sonda em voo
+	uint32_t probe_next;      // tick da proxima sonda
+	uint32_t probe_round;     // ronda da ultima sonda lixo (todos os readers da ronda usam o mesmo lixo)
+	uint32_t probe_group;     // readers com a mesma CW para o mesmo lixo = mesmo backend (id do grupo)
+	uint8_t probe_gcw[16];
+	uint32_t probe_garb_ans, probe_garb_nok; // sonda lixo: respondeu CW / nao respondeu CW
+	uint32_t probe_rep_same, probe_rep_diff, probe_rep_nok; // sonda repeticao: igual / diferente / sem CW
+	struct {
+		uint16_t caid; uint16_t sid; uint32_t provid; int len;
+		uint8_t ecm[MAX_ECM_SIZE]; uint8_t cw[16]; uint32_t time;
+	} probe_keep; // ultima ECM real respondida (para a sonda de repeticao)
+
 	// v1.43: historico 24h para a CW Monitoring (amostra 15min, anel 96)
 	#define HIST_MAX 96
 	uint32_t hist_nb[HIST_MAX];    // ECMs pedidos na janela de 15min
@@ -864,6 +886,14 @@ extern uint32_t g_arbiter_discorda;
 extern uint32_t g_arbiter_discard;
 extern uint32_t g_hrot_rej;
 extern uint32_t g_agree_rej;
+
+// v1.71 DCW PROBE (definido em probe.c)
+#define PROBE_TIMEOUT 6000   // ms: sem resposta da sonda -> libertar o reader (sem desligar)
+#define PROBE_REPLAY_MIN 45000 // ms: idade minima da ECM repetida
+void probe_after_good(struct server_data *srv, ECM_DATA *ecm, uint8_t *cw);
+void probe_reply(struct server_data *srv, ECM_DATA *ecm, uint8_t *cw);
+void probe_timeout(struct server_data *srv);
+void probe_retest(struct server_data *srv, struct cardserver_data *cs, ECM_DATA *ecm);
 extern uint32_t g_verdict_ok;
 extern uint32_t g_verdict_black;
 int arbiter_fairshare_dump(char *buf, int bufsz); // v1.62 dashboard

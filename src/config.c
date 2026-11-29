@@ -302,6 +302,8 @@ void init_cardserver(struct cardserver_data *cs)
 	cs->option.dcw.arbiter = 0;         // v1.55: off por defeito
 	cs->option.dcw.arbiter_serve = 0;   // v1.55: so validar (nao servir) por defeito
 	cs->option.dcw.arbiter_rate = 100;  // v1.55: validar todos os ECMs quando ligado
+	cs->option.dcw.probe = 0;           // v1.71: sondas de integridade off por defeito
+	cs->option.dcw.probe_interval = 300; // v1.71: 1 ronda de sondas por reader a cada 5 min
 	cs->option.health.minecms = 10; // v1.41-fix: readers sem amostras participam ate ganharem historial (fix ovo-e-galinha)
 	// Shares
 	cs->option.fsharecccam = 1;
@@ -1942,6 +1944,33 @@ sid accept:
 						defaultcs.option.dcw.halfrepeat_ttl = atoi(str);
 						if (defaultcs.option.dcw.halfrepeat_ttl<2) defaultcs.option.dcw.halfrepeat_ttl=2;
 						else if (defaultcs.option.dcw.halfrepeat_ttl>8) defaultcs.option.dcw.halfrepeat_ttl=8;
+					}
+				}
+				// v1.71 DCW PROBE: sondas de integridade dos readers (LOG | YES) / DCW PROBE INTERVAL: segundos
+				else if (!strcmp(str,"PROBE")) {
+					parse_spaces();
+					if ((*iparser!=':')&&(*iparser!='=')) {
+						parse_name(str);
+						uppercase(str);
+						if (!strcmp(str,"INTERVAL")) {
+							parse_spaces();
+							if ((*iparser!=':')&&(*iparser!='=')) {
+								mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
+								continue;
+							} else iparser++;
+							parse_int(str);
+							defaultcs.option.dcw.probe_interval = atoi(str);
+							if (defaultcs.option.dcw.probe_interval<60) defaultcs.option.dcw.probe_interval=60;
+							else if (defaultcs.option.dcw.probe_interval>3600) defaultcs.option.dcw.probe_interval=3600;
+						}
+					}
+					else {
+						iparser++;
+						parse_name(str);
+						uppercase(str);
+						if (!strcmp(str,"LOG")) defaultcs.option.dcw.probe = 1;
+						else if (!strcmp(str,"YES")||!strcmp(str,"ON")||!strcmp(str,"1")||!strcmp(str,"ENFORCE")) defaultcs.option.dcw.probe = 2;
+						else defaultcs.option.dcw.probe = 0;
 					}
 				}
 				// v1.55 DCW ARBITER: validar a CW contra o reader de confianca (arbiter=yes)
@@ -4115,6 +4144,33 @@ link_mgcamd_user:
 					cardserver->option.dcw.halfrepeat_ttl = atoi(str);
 					if (cardserver->option.dcw.halfrepeat_ttl<2) cardserver->option.dcw.halfrepeat_ttl=2;
 					else if (cardserver->option.dcw.halfrepeat_ttl>8) cardserver->option.dcw.halfrepeat_ttl=8;
+				}
+			}
+			// v1.71 DCW PROBE: sondas de integridade dos readers (LOG | YES) / DCW PROBE INTERVAL: segundos
+			else if (!strcmp(str,"PROBE")) {
+				parse_spaces();
+				if ((*iparser!=':')&&(*iparser!='=')) {
+					parse_name(str);
+					uppercase(str);
+					if (!strcmp(str,"INTERVAL")) {
+						parse_spaces();
+						if ((*iparser!=':')&&(*iparser!='=')) {
+							mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
+							continue;
+						} else iparser++;
+						parse_int(str);
+						cardserver->option.dcw.probe_interval = atoi(str);
+						if (cardserver->option.dcw.probe_interval<60) cardserver->option.dcw.probe_interval=60;
+						else if (cardserver->option.dcw.probe_interval>3600) cardserver->option.dcw.probe_interval=3600;
+					}
+				}
+				else {
+					iparser++;
+					parse_name(str);
+					uppercase(str);
+					if (!strcmp(str,"LOG")) cardserver->option.dcw.probe = 1;
+					else if (!strcmp(str,"YES")||!strcmp(str,"ON")||!strcmp(str,"1")||!strcmp(str,"ENFORCE")) cardserver->option.dcw.probe = 2;
+					else cardserver->option.dcw.probe = 0;
 				}
 			}
 			// v1.55 DCW ARBITER: validar a CW contra o reader de confianca (arbiter=yes)
