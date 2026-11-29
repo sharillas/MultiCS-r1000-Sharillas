@@ -1,3 +1,9 @@
+## v1.70.21 (2026-11-29) — `DCW PROBE` também em readers CCcam + coluna "Probe" no Monitoring
+- **Sondas em readers CCcam**: a ECM lixo e a ECM repetida passam a ser enviadas também a readers CCcam (usa o id do card/share que cobre o caid). Resposta com CW a ECM lixo = `FAKE`; `ECM_NOK` = comportamento de card real. CS378X e CAMD35 não são readers de decifração neste build (são pares de cacheex), por isso não têm sondas.
+- **Monitoring → Readers (reputation)**: nova coluna **Probe** com o estado de cada reader (`OK`, `FAKE (excluded)`, `FAKE (log only)`, `waiting`, `off`, `n/a`) e, no tooltip, o caid, o número de respostas, o grupo de backend e a contagem de CW iguais/diferentes na repetição.
+- Sem alterações de configuração: `DCW PROBE: NO|LOG|YES` e `DCW PROBE INTERVAL` continuam como na v1.70.20.
+- Compila limpo (gcc, gnu90, `-fpack-struct`, 64 bits); build zig x64/x32 e teste ao vivo no VPS.
+
 ## v1.70.20 (2026-11-29) — `DCW PROBE`: sondas de integridade dos readers (detetar emulador/gerador sem card)
 - **Problema**: os servidores gallo07 devolvem CWs bem formadas (checksum certo, rotação de meia-CW a cada 15 s) que **não** são as do card; respondem até a ECMs com payload aleatório e a sids inexistentes. O `DCW HALFROTATE` não os apanha (a cadeia é perfeita) e o `DCW AGREE: 2` fica satisfeito porque os servidores partilham o mesmo backend.
 - **Novo `DCW PROBE: NO|LOG|YES`** (por perfil) e `DCW PROBE INTERVAL: <s>` (def. 300). Só readers **Newcamd**. Logo a seguir a uma CW boa (reader livre) o MultiCS envia ao reader, de tempos a tempos:

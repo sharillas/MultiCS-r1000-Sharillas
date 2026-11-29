@@ -1,5 +1,5 @@
 ///////////////////////////////////////////////////////////////////////////////
-// v1.71 DCW PROBE - sondas de integridade dos readers (so Newcamd)
+// v1.71 DCW PROBE - sondas de integridade dos readers (Newcamd e CCcam)
 //
 // Um card verdadeiro tem duas propriedades que um emulador/gerador nao tem:
 //  1) NAO responde com CW a uma ECM invalida (payload aleatorio)
@@ -15,6 +15,10 @@
 // DCW PROBE: YES    -> alem disso, o reader que responde ao lixo e' excluido
 //                      nesse caid e o DCW AGREE conta grupos de backend, nao servers
 ///////////////////////////////////////////////////////////////////////////////
+
+#ifdef CCCAM_CLI
+int cc_sendecm_srv(struct server_data *srv, ECM_DATA *ecm); // cli-cccam.c (incluido depois deste ficheiro)
+#endif
 
 #define PROBE_KIND_GARBAGE 1
 #define PROBE_KIND_REPLAY  2
@@ -38,6 +42,16 @@ static uint32_t probe_interval_ms( struct cardserver_data *cs )
 	if (s<60) s = 300;
 	if (s>3600) s = 3600;
 	return s*1000;
+}
+
+// envio do pedido conforme o protocolo do reader (so os tipos que decifram: newcamd e cccam)
+static int probe_dispatch( struct cardserver_data *cs, struct server_data *srv, ECM_DATA *p )
+{
+	if (srv->type==TYPE_NEWCAMD) return cs_sendecm_srv( cs, srv, p );
+#ifdef CCCAM_CLI
+	if (srv->type==TYPE_CCCAM) return cc_sendecm_srv( srv, p );
+#endif
+	return 0;
 }
 
 // envia uma sonda ao reader. Chamar com prg.lockecm e o reader livre.
@@ -66,7 +80,15 @@ static int probe_send( struct server_data *srv, struct cardserver_data *cs, int 
 		for (i=12; i<len; i++) p->ecm[i] = (uint8_t)probe_prng(&seed);
 	}
 	p->hash = hashCode( p->ecm+3, len-3 );
-	if ( cs_sendecm_srv( cs, srv, p ) > 0 ) {
+	// CCcam: o pedido leva o id do card (share) que cobre este caid
+	if (srv->type==TYPE_CCCAM) {
+		struct cs_card_data *c = srv->card;
+		uint32_t cid = 0;
+		while (c) { if (c->caid==caid) { cid = c->shareid; break; } c = c->next; }
+		if (!cid) return 0;
+		srv->busycardid = cid;
+	}
+	if ( probe_dispatch( cs, srv, p ) > 0 ) {
 		char nm[96];
 		probe_srvname(srv, nm, sizeof(nm));
 		srv->busy = 1;
@@ -89,7 +111,7 @@ void probe_after_good( struct server_data *srv, ECM_DATA *ecm, uint8_t *cw )
 	uint32_t ticks = GetTickCount();
 	struct cardserver_data *cs = ecm ? ecm->cs : NULL;
 	if (!cs || !cs->option.dcw.probe) return;
-	if (srv->type!=TYPE_NEWCAMD || srv->handle<=0) return;
+	if ( (srv->type!=TYPE_NEWCAMD && srv->type!=TYPE_CCCAM) || srv->handle<=0 ) return;
 	if (srv->busy || srv->probe_active) return;
 	if (ecm==srv->probe_ecm) return;
 	if (ecm->ecmlen<24 || ecm->ecmlen>MAX_ECM_SIZE) return;

@@ -111,6 +111,12 @@ void cc_srv_recvmsg(struct server_data *srv)
 					srv->busy = 0;
 					break;
 				}
+				// v1.71 DCW PROBE: resposta a uma sonda de integridade (nao e' um ECM real)
+				if ( srv->probe_active && (ecm==srv->probe_ecm) ) {
+					probe_reply( srv, ecm, dcw );
+					pthread_mutex_unlock(&prg.lockecm); //###
+					break;
+				}
 				// check for ECM???
 				if (ecm->hash!=srv->ecm.hash) {
 					mlogf(LOGINFO,getdbgflag(DBG_SERVER, 0, srv->id), " [!] error cw from server (%s:%d), ecm deleted!!!\n",srv->host->name,srv->port);
@@ -185,6 +191,7 @@ void cc_srv_recvmsg(struct server_data *srv)
 					srv->divcount++; srv->div_caid = ecm->caid; srv->div_sid = ecm->sid; srv->div_time = GetTickCount(); // v1.48
 				}
 
+				probe_after_good( srv, ecm, dcw ); // v1.71 DCW PROBE (reader livre: sonda de integridade)
 				pthread_mutex_unlock(&prg.lockecm); //###
 				wakeup_sendecm(); // Wakeup ecm waiting for availabe servers
 				break;
@@ -231,6 +238,14 @@ void cc_srv_recvmsg(struct server_data *srv)
 					mlogf(LOGINFO,getdbgflag(DBG_SERVER, 0, srv->id), " [!] dcw error from server (%s:%d), ecm not found!!!\n",srv->host->name,srv->port);
 					pthread_mutex_unlock(&prg.lockecm); //###
 					srv->busy = 0;
+					break;
+				}
+				// v1.71 DCW PROBE: o reader recusou a sonda (resposta de card real)
+				if ( srv->probe_active && (ecm==srv->probe_ecm) ) {
+					srv->busy = 0;
+					pipe_cmd( prg.pipe.ecm[1], PIPE_SRV_AVAILABLE );
+					probe_reply( srv, ecm, NULL );
+					pthread_mutex_unlock(&prg.lockecm); //###
 					break;
 				}
 				// check for ECM???

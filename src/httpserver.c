@@ -2794,6 +2794,36 @@ static const char *mon_srvlabel(struct server_data *s)
 	return "-";
 }
 
+// v1.70.21 DCW PROBE: estado das sondas de integridade de um reader (coluna "Probe" do Monitoring)
+static void mon_probecell( struct server_data *s, char *out, int sz )
+{
+	int mode = 0;
+	struct cardserver_data *c = cfg.cardserver;
+	while (c) { if (c->option.dcw.probe>mode) mode = c->option.dcw.probe; c = c->next; }
+	uint32_t total = s->probe_garb_ans + s->probe_garb_nok + s->probe_rep_same + s->probe_rep_diff + s->probe_rep_nok;
+	if ( (s->type!=TYPE_NEWCAMD) && (s->type!=TYPE_CCCAM) ) {
+		snprintf( out, sz, "<td><span class='muted' title='Probes only run on Newcamd and CCcam readers (the protocols that decode ECMs)'>n/a</span></td>" );
+	}
+	else if ( !mode && !total ) {
+		snprintf( out, sz, "<td><span class='muted' title='DCW PROBE is NO in every profile'>off</span></td>" );
+	}
+	else if (s->probe_fake) {
+		snprintf( out, sz, "<td><span style='color:var(--pbad);font-weight:600' title='This reader answered a garbage ECM with a CW on caid %04X (%u time(s)), so it does not decode: it is an emulator or generator. %s Group %u: readers that returned the same CW belong to the same backend. Replay: %u same / %u different CW.'>FAKE%s</span></td>",
+			(unsigned)s->probe_fake_caid, (unsigned)s->probe_garb_ans,
+			(mode==2) ? "Excluded on this caid (DCW PROBE: YES)." : "Log-only mode (DCW PROBE: LOG): still being used.",
+			(unsigned)s->probe_group, (unsigned)s->probe_rep_same, (unsigned)s->probe_rep_diff,
+			(mode==2) ? " (excluded)" : " (log only)" );
+	}
+	else if (s->probe_garb_nok) {
+		snprintf( out, sz, "<td><span style='color:var(--pok);font-weight:600' title='Refused or ignored a garbage ECM %u time(s): behaves like a real card. Replay: %u same / %u different CW.'>OK%s</span></td>",
+			(unsigned)s->probe_garb_nok, (unsigned)s->probe_rep_same, (unsigned)s->probe_rep_diff,
+			s->probe_rep_diff ? " (CW changes over time)" : "" );
+	}
+	else {
+		snprintf( out, sz, "<td><span class='muted' title='No probe has completed on this reader yet (first one runs about 1 minute after its first good CW, then every DCW PROBE INTERVAL seconds)'>waiting</span></td>" );
+	}
+}
+
 void http_send_watchdog(int sock, http_request *req)
 {
 	char http_buf[4096];
@@ -2831,7 +2861,7 @@ void http_send_watchdog(int sock, http_request *req)
 
 	// === 1. Readers: reputacao + bad-cw cache activo ===
 	tcp_writestr(&tcpbuf, sock, "<div class='stat-section' style='margin:10px 0'><h3 class='stitle'>Readers (reputation)</h3>"
-		"<table class='maintable'><tr><th>Reader</th><th>Hop</th><th>Health</th><th>cwbad</th><th>Div</th><th>Flagged channels</th><th>OK/total</th><th>Last 24 h (15 min per bar, newest on the right)</th></tr>");
+		"<table class='maintable'><tr><th>Reader</th><th>Hop</th><th>Health</th><th>cwbad</th><th>Div</th><th>Probe</th><th>Flagged channels</th><th>OK/total</th><th>Last 24 h (15 min per bar, newest on the right)</th></tr>");
 	struct server_data *srv = cfg.server;
 	while (srv) {
 		if (srv->flags&(FLAG_DELETE|FLAG_DISABLE)) { srv = srv->next; continue; } // v1.70.17: servers removidos ou desativados (linha comentada) nao aparecem no Monitoring
@@ -2863,10 +2893,15 @@ void http_send_watchdog(int sock, http_request *req)
 		if (srv->hop==1) strcpy( hopbuf, "<span class='badge-green' title='hop=1: the cards of this reader are local to it (direct source, preferred by the load balancer)'>direct</span>");
 		else if (srv->hop>1) sprintf( hopbuf, "<span title='hop=%d: cards reached through this reader's own chain (circuit)'>circuit (%d)</span>", srv->hop, srv->hop );
 		else strcpy( hopbuf, "<span class='muted' title='No hop=N option on this server line. Optional: hop=1 marks a direct source, hop=2+ a circuit.'>not set</span>");
-		sprintf( http_buf, "<tr><td>%s</td><td>%s</td><td>%d%s</td><td>%d</td><td>%d</td><td>%d</td><td>%d/%d</td>",
+		char probebuf[1024];
+		mon_probecell( srv, probebuf, sizeof(probebuf) );
+		sprintf( http_buf, "<tr><td>%s</td><td>%s</td><td>%d%s</td><td>%d</td><td>%d</td>",
 			mon_srvlabel(srv),
 			hopbuf,
-			h, hen?"":" (off)", cwbad_eff, srv->divcount, nactive, srv->ecmok, srv->ecmnb );
+			h, hen?"":" (off)", cwbad_eff, srv->divcount );
+		tcp_write(&tcpbuf, sock, http_buf, strlen(http_buf) );
+		tcp_write(&tcpbuf, sock, probebuf, strlen(probebuf) );
+		sprintf( http_buf, "<td>%d</td><td>%d/%d</td>", nactive, srv->ecmok, srv->ecmnb );
 		tcp_write(&tcpbuf, sock, http_buf, strlen(http_buf) );
 		// v1.70.17: Last 24h = percentagem + tira de 96 celulas (15 min cada, mais recente a direita),
 		// cor por % de ECMs OK (verde/amarelo/vermelho), vazio = sem pedidos; marca vermelha no topo = cwbad

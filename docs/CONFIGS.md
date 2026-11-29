@@ -349,7 +349,7 @@ Esta secção foi escrita a partir do parser (`src/config.c`) da **v1.63.4**. Os
 | `DCW SILENT_NOK:` | `YES`/`NO` | Adia o NOK até perto do timeout da box (evita reconexões e tempestades de retries). Desligável desde a v1.55. |
 | `DCW LASTCWONNOK:` | `YES`/`NO` | Em NOK, reenvia a última CW válida do canal (não pára o descrambler). Pode mascarar falhas reais da fonte. |
 | `DCW HALFROTATE:` | `YES`/`NO` | v1.55. Filtro de rotação CW0/CW1 (anti-fake de período). |
-| `DCW PROBE:` | `NO`/`LOG`/`YES` | v1.70.20. Sondas de integridade dos readers Newcamd (ECM lixo + ECM repetida). `LOG` só regista; `YES` exclui o reader que responde CW a ECM lixo (nesse caid) e faz o `DCW AGREE` contar backends distintos. |
+| `DCW PROBE:` | `NO`/`LOG`/`YES` | v1.70.20 (CCcam desde v1.70.21). Sondas de integridade dos readers Newcamd e CCcam (ECM lixo + ECM repetida). `LOG` só regista; `YES` exclui o reader que responde CW a ECM lixo (nesse caid) e faz o `DCW AGREE` contar backends distintos. |
 | `DCW PROBE INTERVAL:` | segundos (60–3600, def. 300) | v1.70.20. Intervalo entre rondas de sondas por reader. |
 | `DCW HALFREPEAT TTL:` | 2–8, defeito 3 | v1.55. Janela de repetições de meia-CW. |
 | `DCW ARBITER:` | `YES`/`NO` | v1.55. Valida cada CW contra o reader de confiança (`arbiter=yes`). Desde a v1.55.5 o árbitro é perguntado em paralelo com a rotação (PRE-ASK). |
