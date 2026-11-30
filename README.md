@@ -2,6 +2,8 @@
 
 Cardserver proxy (partilha de cards/CWs) baseado no trabalho do evileyes, reconstruído e muito expandido: GUI web moderna, Softcam BISS/CW, proteções contra CWs falsas (SKIPCWC, CWC, NAGRA protection, anti-fake XOR 0xF0, nano e0), Health scoring, Fallback cross-protocol, Timing budget, BUILD LITE, **DEDUP de ECMs**, login guard anti brute-force, NOK cache, validação de uploads sem crash, **SILENT NOK adiado** (v1.24), e o pacote anti-“cartões marcados” (v1.28): **ECM FILTER rule engine**, **DCW FILTER CWPK** com modo AUTO, **FAILBAN**, **ANTICASCADE**, **ECMRATELIMIT** e **DCW CAK7** (Sky DE 098D / MEO / NOS).
 
+Mais recente: **DCW PROBE** (sondas de integridade dos readers — um card real não responde a uma ECM lixo nem muda a CW para a mesma ECM), **DCW AGREE** por grupo de backend (dois fronts do mesmo gerador deixam de contar como consenso), **filtro CAID/SID por cliente** (`onlycaid`/`ignore` — anti troca de CW quando um canal vem em 2 CA systems) e **SERVER FASTEST** (o load-balance prefere genericamente as fontes mais rápidas, por escalão de tempo de resposta).
+
 > **Versão:** v1.70.25 | **Licença:** Sharillas@2026
 
 ---
@@ -21,13 +23,13 @@ Os binários são **estáticos musl** — correm em Debian, Ubuntu, CentOS, Rock
 **Sem git** (binário + configs da release):
 
 ```bash
-# 1. descarrega o binário e o pack de configs da release (exemplo v1.63.4)
-wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.63.4/multics.x64
-wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.63.4/multics-r1000-v1.63.4-configs.zip
+# 1. descarrega o binário e o pack de configs da release (v1.70.25)
+wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.70.25/multics.x64
+wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.70.25/multics-r1000-v1.70.25-configs.zip
 # 2. instala o binário e as configs (o serviço systemd está descrito nas notas da release)
 sudo mkdir -p /opt/multics /var/etc
 sudo install -m 755 multics.x64 /opt/multics/multics.x64
-unzip multics-r1000-v1.63.4-configs.zip -d /tmp/mcs-configs
+unzip multics-r1000-v1.70.25-configs.zip -d /tmp/mcs-configs
 sudo cp /tmp/mcs-configs/configs/* /var/etc/
 ```
 
@@ -87,7 +89,7 @@ Depois abre `http://SEU_IP:5500` → login (default `admin`/`admin`) → **Dashb
 | `ip2country.csv` | Base IP → país (bandeiras na GUI) |
 | `multics.css` | Tema externo (dark/light) |
 
-**Nota (v1.63.4)**: o código e a GUI gravam em `Servers.cfg` e `Clients.cfg` (é a convenção usada em produção); os ficheiros `servidores.cfg` / `clientes_*.cfg` são alternativas válidas via `INCLUDE`.
+**Nota (v1.70.25)**: o código e a GUI gravam em `Servers.cfg` e `Clients.cfg` (é a convenção usada em produção); os ficheiros `servidores.cfg` / `clientes_*.cfg` são alternativas válidas via `INCLUDE`.
 
 **Estrutura v1.28 (PT)**: os antigos `profiles.cfg`, `Nlines.cfg`, `users.cfg`, `Mgcamd.cfg`, `Camd35.cfg`, `Cache.cfg`, `CacheEX.cfg`, `1-Clients.cfg` foram reorganizados nos ficheiros acima. Os nomes antigos continuam aceites no editor/upload da GUI (compatibilidade).**Todos os ficheiros têm exemplos comentados completos** em `configs_exemplos/` (cada opção explicada em PT). Guia de configuração detalhado: **[docs/CONFIGS.md](docs/CONFIGS.md)**
 
@@ -101,7 +103,14 @@ Fluxo mínimo para funcionar:
 
 ---
 
-## Features desta build (v1.63.4)
+## Features desta build (v1.70.25)
+
+### Novo na v1.70.20 – v1.70.25 — integridade de readers e velocidade
+- **DCW PROBE** (v1.70.20): sondas de integridade dos readers newcamd e CCcam — um card real não responde com CW a uma ECM lixo e devolve sempre a mesma CW para a mesma ECM. `LOG` só regista; `YES` exclui o reader que responde ao lixo. Coluna *Probe* no Monitoring.
+- **DCW AGREE por grupo de backend** (v1.70.23): o consenso passa a contar backends independentes também em `DCW PROBE: LOG` — dois fronts do mesmo gerador deixam de satisfazer o `AGREE` sozinhos.
+- **Filtro CAID/SID por cliente** (v1.70.24): `onlycaid=` / `ignore=` (CAID ou CAID:SID) no bloco do cliente — quando um canal vem em 2 CA systems com o mesmo SID (ex. 1802 e 1814), o servidor não responde ao CAID errado a esse cliente, sem CWs trocadas.
+- **SERVER FASTEST** (v1.70.25): `SERVER FASTEST: <ms>` — o load-balance prefere genericamente as fontes mais rápidas (por escalão de tempo de resposta), mantendo rotação dentro do mesmo escalão. Default off.
+- Correção do crash (v1.70.22): SIGSEGV na sonda DCW PROBE (buffer) + core dumps a funcionar.
 
 ### Novo na v1.48 – v1.63 — consenso, árbitro e anti-veneno
 - **DCW ARBITER** (+ PRE-ASK ~300 ms em paralelo): cada CW é validada contra um reader de confiança; `DCW ARBITER SERVE`, `RATE` e `MAX` (fair-share por cliente)
@@ -211,4 +220,4 @@ Build flags (equivalentes ao Makefile original):
 
 ## Créditos
 
-Base: (evileyes). Mod, GUI e fixes: **Sharillas@2026** — v1.63.4
+Base: (evileyes). Mod, GUI e fixes: **Sharillas@2026** — v1.70.25
