@@ -351,6 +351,7 @@ Esta secção foi escrita a partir do parser (`src/config.c`) da **v1.63.4**. Os
 | `DCW HALFROTATE:` | `YES`/`NO` | v1.55. Filtro de rotação CW0/CW1 (anti-fake de período). |
 | `DCW PROBE:` | `NO`/`LOG`/`YES` | v1.70.20 (CCcam desde v1.70.21). Sondas de integridade dos readers Newcamd e CCcam (ECM lixo + ECM repetida). `LOG` só regista; `YES` exclui o reader que responde CW a ECM lixo (nesse caid) e faz o `DCW AGREE` contar backends distintos. |
 | `DCW PROBE INTERVAL:` | segundos (60–3600, def. 300) | v1.70.20. Intervalo entre rondas de sondas por reader. |
+| `DCW CAIDGUARD:` | `OFF`/`LOG`/`ENFORCE`, def. OFF (**global**) | v1.70.27. Auto-deteção de porta envenenada: deteta um `CAID:SID` com NOK% alto (re-pedidos do cliente) **e** um CAID irmão saudável no mesmo SID. `LOG` só regista no log; `ENFORCE` devolve NOK na porta má (a box cai no ECMPID certo). Nunca penaliza um canal que é só de uma porta. Ver a saúde por canal na página `/chanhealth` do webif (sempre ativa). |
 | `DCW HALFREPEAT TTL:` | 2–8, defeito 3 | v1.55. Janela de repetições de meia-CW. |
 | `DCW ARBITER:` | `YES`/`NO` | v1.55. Valida cada CW contra o reader de confiança (`arbiter=yes`). Desde a v1.55.5 o árbitro é perguntado em paralelo com a rotação (PRE-ASK). |
 | `DCW ARBITER SERVE:` | `YES`/`NO` | Quando o árbitro **discorda** da CW da fonte, entrega a CW do árbitro. |

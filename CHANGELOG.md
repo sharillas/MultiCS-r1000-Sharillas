@@ -1,3 +1,14 @@
+## v1.70.27 (2026-11-30) - CHANHEALTH: observabilidade por canal + auto-deteccao de porta envenenada
+Motivacao (estudo seccao 17, provado): quando um SID vem em 2 CA systems (ex. 1802 NOS + 1814 MEO, simulcrypt), uma das portas e' respondida por GERADORES (CW falsa, checksum-valida). A box pede os dois, mistura as CW no descrambler -> freeze. A porta ma' denuncia-se porque a box RE-PEDE o mesmo ECM (feedback do cliente / dcw_badmark).
+- **Novo subsistema `chanhealth.c`**: saude por canal (caid:sid), tabela fixa sem locks (contadores aproximados, nunca crasha). Dois sinais, sem mexer na box:
+  - `cwcount` + latencia (hook em setdcw, latencia percebida pelo cliente).
+  - `nokcount` = re-pedidos (hook em dcw_badmark = CW nao serviu).
+  - Decay rolling + reclaim de slots inactivos (>30min) -> auto-corretivo e reversivel.
+- **Observabilidade (frente 2)**: pagina `/chanhealth` no webif (sempre ligada). Por canal: CWs, NOK, NOK%, latencia media/max e Estado (envenenado / lento / ok). Distingue as 2 causas de freeze: **lento** (latencia alta, ex. CNN MEO no gallo) vs **envenenado** (NOK alto + porta irma saudavel).
+- **Auto-deteccao (frente 1)**: opcao global `DCW CAIDGUARD: OFF|LOG|ENFORCE` (default **OFF**). Deteta caid:sid envenenado = NOK% alto (>=50%) + volume minimo + um CAID irmao (mesmo SID) saudavel (<20% NOK). Salvaguarda: um canal que e' mesmo so' de uma porta (sem irmao) NUNCA e' penalizado. LOG so' reporta no log; ENFORCE devolve NOK limpo na porta ma' (a box cai no ECMPID certo). Generico, sem hardcode de CAIDs.
+- **Seguranca**: nada nega servico por defeito (OFF). Ligar `LOG` para observar, `ENFORCE` so' apos rever o `/chanhealth`. Enforcement liga-se no mesmo ponto do filtro v1.70.24 (cccam/newcamd/freecccam).
+- Compila limpo (zig x64/x32); deploy validado (NRestarts=0, a servir CWs, pagina OK).
+
 ## v1.70.26 (2026-11-30) - Auditoria: fix overflow webif, badcwrecon por perfil, limpeza de opcoes mortas
 - **Auditoria exaustiva ao codigo** (bugs + todas as opcoes de config). Resultado: codigo bem mantido - sem bugs de memoria nos parsers de rede, sem fugas de FD/lock, sem erros de logica comuns. Achados corrigidos:
 - **FIX overflow (webif)**: as 6 paginas de cliente que mostram o ECM faziam `array2hex(ecm->ecm, http_buf, ecm->ecmlen)` para um `http_buf[2048]`; um ECM acima de ~682 bytes (o limite aceite e' `MAX_ECM_SIZE`=700) estourava a pilha. Buffer passou a `4*MAX_ECM_SIZE`. ECMs normais (Nagra 146) nunca foram afetados; o risco era com ECMs muito grandes/forjados.

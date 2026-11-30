@@ -297,6 +297,7 @@ uint32_t srv_failhash_check(ECM_DATA *ecm, uint32_t ticks)
 // conseguiu usar (o cliente repetiu o mesmo hash logo apos a entrega).
 void dcw_badmark(int srcid, uint16_t caid, uint16_t sid)
 {
+	chanhealth_record_nok(caid, sid); // v1.70.27: feedback do cliente (CW nao serviu) por canal
 	struct server_data *s = getsrvbyid(srcid&0xffff);
 	if (!s) return;
 	s->cwbad++;

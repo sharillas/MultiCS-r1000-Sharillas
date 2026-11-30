@@ -1325,6 +1325,7 @@ void ecm_setdcwdata( ECM_DATA *ecm, uint8_t dcw[16], int srctype, int srcid )
 	// Check timeout
 	uint32_t ecmtime = GetTickCount()-ecm->recvtime;
 	 //////if ( ecmtime > cs->option.dcw.timeout*ecm->period ) return;
+	chanhealth_record_cw(ecm->caid, ecm->sid, ecmtime); // v1.70.27: latencia percebida pelo cliente por canal
 	// Send DCW to clients
 	clients_check_sendcw(ecm);
 

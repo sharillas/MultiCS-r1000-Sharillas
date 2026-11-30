@@ -435,6 +435,7 @@ char *cs_accept_ecm(struct cardserver_data *cs, uint16_t caid, uint32_t provid, 
 // Nucleo independente da struct (newcamd usa cs_client_data, CCcam usa cc_client_data).
 char *filter_ecm_check(const uint16_t *fltonly, int nfltonly, const uint32_t *fltign, int nfltign, uint16_t caid, uint16_t sid)
 {
+	if (caidguard_blocks(caid, sid)) return("CAIDGUARD poisoned"); // v1.70.27: auto-deteccao (so bloqueia em ENFORCE)
 	if (nfltonly) {
 		int i, ok = 0;
 		for (i=0; i<nfltonly; i++) if (fltonly[i]==caid) { ok = 1; break; }
@@ -468,6 +469,7 @@ void forward_cs378x(ECM_DATA *ecm);
 #include "cli-common.c"
 #include "cli-newcamd.c"
 #include "probe.c" // v1.71 DCW PROBE: sondas de integridade dos readers
+#include "chanhealth.c" // v1.70.27 CHANHEALTH: saude por canal + auto-deteccao de porta envenenada
 #ifdef CCCAM_CLI
 #include "cli-cccam.c"
 #endif

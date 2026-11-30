@@ -938,6 +938,25 @@ int dcwchan_stats(struct dcwchan_info *out, int max); // devolve o nr de entrada
 // filtro de satelites: CAID com perfil no projeto? (main.c)
 int caid_in_profiles(uint16_t caid);
 
+// v1.70.27 CHANHEALTH: saude por canal (caid:sid) + auto-deteccao de porta envenenada (chanhealth.c)
+#define CHANHEALTH_MAX 1024
+struct chanhealth_data {
+	uint16_t caid;
+	uint16_t sid;
+	uint32_t cwcount;   // CWs entregues ao cliente
+	uint32_t nokcount;  // re-pedidos (feedback do cliente = CW nao serviu)
+	uint32_t lat_sum;   // soma de latencias (ms) p/ media
+	uint32_t lat_max;
+	uint32_t lastseen;  // GetTickCount da ultima actividade
+	uint32_t lastlog;   // rate-limit do log CAIDGUARD
+};
+extern struct chanhealth_data g_chanhealth[CHANHEALTH_MAX];
+extern uint8_t g_caidguard; // 0=OFF 1=LOG 2=ENFORCE
+void chanhealth_record_cw(uint16_t caid, uint16_t sid, uint32_t lat_ms);
+void chanhealth_record_nok(uint16_t caid, uint16_t sid);
+int  chanhealth_is_poisoned(uint16_t caid, uint16_t sid);
+int  caidguard_blocks(uint16_t caid, uint16_t sid);
+
 
 
 #ifdef CCCAM_SRV

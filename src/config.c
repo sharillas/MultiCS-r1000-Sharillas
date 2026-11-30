@@ -2024,6 +2024,18 @@ sid accept:
 					defaultcs.option.dcw.agree = atoi(str);
 					if (defaultcs.option.dcw.agree>6) defaultcs.option.dcw.agree=6;
 				}
+				else if (!strcmp(str,"CAIDGUARD")) { // v1.70.27 global: OFF|LOG|ENFORCE
+					parse_spaces();
+					if ((*iparser!=':')&&(*iparser!='=')) {
+						mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
+						continue;
+					} else iparser++;
+					parse_name(str);
+					uppercase(str);
+					if (!strcmp(str,"ENFORCE")||!strcmp(str,"2")) g_caidguard=2;
+					else if (!strcmp(str,"LOG")||!strcmp(str,"1")) g_caidguard=1;
+					else g_caidguard=0;
+				}
 				else if (!strcmp(str,"SKIPCWC_EXCLUDE_SIDS_ACTIVE")) {
 					parse_spaces();
 					if ((*iparser!=':')&&(*iparser!='=')) {
