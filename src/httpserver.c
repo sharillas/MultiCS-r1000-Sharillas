@@ -4195,6 +4195,7 @@ void http_send_chanhealth(int sock, http_request *req)
 	tcp_write(&tcpbuf, sock, http_replyok, strlen(http_replyok));
 	tcp_write(&tcpbuf, sock, http_html, strlen(http_html));
 	tcp_write(&tcpbuf, sock, http_head, strlen(http_head));
+	tcp_write(&tcpbuf, sock, http_link, strlen(http_link));
 	tcp_writestr(&tcpbuf, sock, "<title>Channel Health</title>\n<meta http-equiv='refresh' content='15'>");
 	tcp_writestr(&tcpbuf, sock, "<style>");
 	tcp_write(&tcpbuf, sock, style_css, strlen(style_css));

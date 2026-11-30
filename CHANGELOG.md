@@ -1,3 +1,8 @@
+## v1.70.30 (2026-11-30) - Channel Health: acentos (charset UTF-8) + nomes 0.8W
+- **FIX acentos**: a pagina `/chanhealth` nao declarava `charset=utf-8` (faltava o meta `http_link` que as outras paginas usam) -> `ç`/acentos dos nomes apareciam embrulhados. Corrigido.
+- Nota de dados: os SIDs que apareciam sem nome em caid 1802 nao eram obsoletos - sao canais **DigiTV / DIGI HU / M7 em 0.8W**, que tambem usam Nagra 1802. Nomes tirados do lamedb completo da box (namespace `0e08`), etiquetados `[<operador> 0.8W]`; em SID partilhado prevalece NOS SAT 30W / NOS CABO.
+- Só apresentacao. Compila limpo (zig x64/x32); deploy validado.
+
 ## v1.70.29 (2026-11-30) - Channel Health: nome no menu + nomes de canais na pagina
 - Menu do webif: a entrada passa a chamar-se **"Channel Health"** (antes "Chanhealth").
 - A pagina `/chanhealth` passa a **resolver o nome do canal** via `getchname()` (CCcam.channelinfo) em vez de mostrar `caid:sid` em bruto; mantem o `(caid:sid)` em cinzento como referencia. SIDs sem entrada no channelinfo continuam pelo id (feeds/desconhecidos).
