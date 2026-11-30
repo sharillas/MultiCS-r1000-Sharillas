@@ -257,6 +257,7 @@ void init_cardserver(struct cardserver_data *cs)
 	cs->option.server.timeout = 2000; // timeout for resending ecm to cs
 	cs->option.server.timeperecm = 0; // min time to do a request
 	cs->option.server.validecmtime = 0; // cardserver max ecm reply time
+	cs->option.server.fastest = 0; // v1.70.25 SERVER FASTEST: 0 = off (round-robin classico)
 	//cs->option.retry.cccam = 0; // Max number of retries for CCcam servers
 
 	// NAGRA protection defaults (ativada por perfil com ENABLE NAGRA: 1)
@@ -2239,6 +2240,17 @@ sid accept:
 					defaultcs.option.server.ask = atoi(str);
 					if (defaultcs.option.server.ask<0) defaultcs.option.server.ask=0;
 					else if (defaultcs.option.server.ask>8) defaultcs.option.server.ask=8;
+				}
+				// v1.70.25 SERVER FASTEST: escalao (ms) p/ preferir fontes mais rapidas (0=off)
+				else if (!strcmp(str,"FASTEST")) {
+					parse_spaces();
+					if ((*iparser!=':')&&(*iparser!='=')) {
+						mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
+						continue;
+					} else iparser++;
+					parse_int(str);
+					defaultcs.option.server.fastest = atoi(str);
+					if (defaultcs.option.server.fastest>5000) defaultcs.option.server.fastest=5000;
 				}
 				else if (!strcmp(str,"INTERVAL")) {
 					parse_spaces();
@@ -4561,6 +4573,17 @@ link_mgcamd_user:
 				cardserver->option.server.ask = atoi(str);
 				if (cardserver->option.server.ask<0) cardserver->option.server.ask=0;
 				else if (cardserver->option.server.ask>8) cardserver->option.server.ask=8;
+			}
+			// v1.70.25 SERVER FASTEST: escalao (ms) p/ preferir fontes mais rapidas (0=off)
+			else if (!strcmp(str,"FASTEST")) {
+				parse_spaces();
+				if ((*iparser!=':')&&(*iparser!='=')) {
+					mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
+					continue;
+				} else iparser++;
+				parse_int(str);
+				cardserver->option.server.fastest = atoi(str);
+				if (cardserver->option.server.fastest>5000) cardserver->option.server.fastest=5000;
 			}
 			else if (!strcmp(str,"INTERVAL")) {
 				parse_spaces();

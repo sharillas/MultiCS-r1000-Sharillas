@@ -576,6 +576,7 @@ struct cardserver_data
 			uint32_t timeperecm;  // min time to senddo a request
 			uint32_t validecmtime;  // max server ecm reply time
 			uint32_t threshold; // Threshold of cs number to decode ecm
+			uint32_t fastest;   // v1.70.25 SERVER FASTEST: escalao (ms) p/ ordenar fontes por velocidade (0=off, round-robin classico)
 		} server;
 		// Server Retry
 		struct {

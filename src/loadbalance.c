@@ -886,14 +886,32 @@ int srvtab_arrange(struct cardserver_data *cs, ECM_DATA *ecm, int bestone )
 	}
 
 
-	// Arrange by ECM LAST SENT TIME
-	for(i=0; i<nbsrv-1; i++)
-		for(j=i+1; j<nbsrv; j++)
-			if ( psrvlist[i]->srv->lastecmtime > psrvlist[j]->srv->lastecmtime ) {
-				srvtemp = psrvlist[i];
-				psrvlist[i] = psrvlist[j];
-				psrvlist[j] = srvtemp;
+	// Arrange by ECM LAST SENT TIME (round-robin por equidade)
+	// v1.70.25 SERVER FASTEST: se >0, ordena primeiro por ESCALAO de velocidade
+	// (ecmtime/fastest) e so' dentro do mesmo escalao mantem o round-robin por
+	// lastecmtime. Assim prefere genericamente as fontes mais rapidas sem as
+	// martelar (equidade dentro do escalao; o budget/pacing ja limita storms).
+	// Fonte sem historial (ecmtime==0) entra num escalao medio (1) para ganhar
+	// amostras sem dominar nem ser esfomeada. fastest=0 = comportamento classico.
+	{
+		uint32_t tms = cs->option.server.fastest;
+		for(i=0; i<nbsrv-1; i++)
+			for(j=i+1; j<nbsrv; j++) {
+				int sw;
+				if (tms) {
+					uint32_t ti = psrvlist[i]->ecmtime ? (psrvlist[i]->ecmtime/tms) : 1;
+					uint32_t tj = psrvlist[j]->ecmtime ? (psrvlist[j]->ecmtime/tms) : 1;
+					sw = ( (ti > tj) || ((ti==tj) && (psrvlist[i]->srv->lastecmtime > psrvlist[j]->srv->lastecmtime)) );
+				} else {
+					sw = ( psrvlist[i]->srv->lastecmtime > psrvlist[j]->srv->lastecmtime );
+				}
+				if (sw) {
+					srvtemp = psrvlist[i];
+					psrvlist[i] = psrvlist[j];
+					psrvlist[j] = srvtemp;
+				}
 			}
+	}
 
 	ticks=GetTickCount();
 	for(i=0; i<nbsrv; i++)

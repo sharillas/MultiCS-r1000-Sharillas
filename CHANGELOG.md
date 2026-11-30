@@ -1,3 +1,10 @@
+## v1.70.25 (2026-11-30) - SERVER FASTEST: ordenar fontes por velocidade
+- **Problema generico**: o `srvtab_arrange` (loadbalance) ordenava as fontes livres por `lastecmtime` (round-robin de equidade), ignorando a velocidade. Resultado: uma fonte lenta e' escolhida tanto como uma rapida, e a latencia de entrega fica pela fonte lenta que calhar. (O proprio codigo tinha o TODO "classify by ecmtime".)
+- **Novo**: opcao de perfil `SERVER FASTEST: <ms>` (0 = off, comportamento classico). Com `<ms>`>0, as fontes sao ordenadas primeiro por ESCALAO de velocidade (`ecmtime`/`ms`) e so' dentro do mesmo escalao se mantem o round-robin por `lastecmtime`. Assim o cardproxy prefere genericamente a(s) fonte(s) mais rapida(s) - seja qual for a fonte, sem a nomear - sem martelar uma so' (equidade dentro do escalao; `BUDGET ASK`/pacing ja limitam storms).
+- Fonte sem historial (`ecmtime`==0, < amostras) entra num escalao medio para ganhar amostras sem dominar nem ser esfomeada.
+- Ex.: `SERVER FASTEST: 400` -> fontes <400ms no 1o escalao, 400-800ms no 2o, etc. Uma fonte CCcam rapida passa a ser preferida sobre newcamd lentos, automaticamente e em qualquer deployment.
+- Default off: sem a opcao, o comportamento e' igual ao anterior.
+
 ## v1.70.24 (2026-11-30) - Filtro CAID/SID por cliente (anti-swap de CW)
 - **Problema**: quando um canal e' transmitido em 2 CA systems (ex. MEO 1814 e NOS 1802 no mesmo SID), a box pede os dois ECMPID e alimenta ambos os streams de CW ao mesmo descrambler. Como 1802 e 1814 dao CWs diferentes (medido: 354 CWs distintas no SID 0085, so' 1 partilhada), o descrambler salta -> freezes. O MultiCS entrega certo por CAID (cache com chave caid+provid+sid+hash, nao troca); a mistura e' na box.
 - **Novo**: filtro CAID/SID por CLIENTE, no bloco `USER`, para o servidor nao responder ao CA system errado a um cliente, forcando a box a cair no ECMPID certo:
