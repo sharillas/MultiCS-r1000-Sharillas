@@ -284,9 +284,6 @@ void init_cardserver(struct cardserver_data *cs)
 	cs->option.cachesendreq = 1;
 
 	//cs->fmaxuphops = 2;     // allowed cards distance to decode ecm
-	cs->option.cssendcaid = 1;
-	cs->option.cssendprovid = 1;
-	cs->option.cssendsid = 1;
 	memcpy( cs->newcamd.key, defdeskey, 14);
 	cs->option.dcw.check = 0; // default: off
 	cs->option.dcw.lastcwon_nok = 0; // v1.29: opt-in por perfil
@@ -2304,35 +2301,6 @@ sid accept:
 					defaultcs.option.server.threshold = atoi(str);
 					if (defaultcs.option.server.threshold<0) defaultcs.option.server.threshold = 0;
 					else if (defaultcs.option.server.threshold>30) defaultcs.option.server.threshold = 30;
-				}
-				else if (!strcmp(str,"SEND")) {
-					parse_name(str);
-					uppercase(str);
-					if (!strcmp(str,"SID")) {
-						parse_spaces();
-						if ((*iparser!=':')&&(*iparser!='=')) {
-						mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
-							continue;
-						} else iparser++;
-						defaultcs.option.cssendsid = parse_boolean();
-					}
-					else if (!strcmp(str,"CAID")) {
-						parse_spaces();
-						if ((*iparser!=':')&&(*iparser!='=')) {
-							mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
-							continue;
-						} else iparser++;
-						defaultcs.option.cssendcaid = parse_boolean();
-					}
-					else if (!strcmp(str,"PROVIDER")) {
-						parse_spaces();
-						if ((*iparser!=':')&&(*iparser!='=')) {
-							mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
-							continue;
-						} else iparser++;
-						defaultcs.option.cssendprovid = parse_boolean();
-					}
-					else mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(%d,%d): cardserver send variable expected\n",file->nbline,iparser-currentline);
 				}
 				else mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(%d,%d): profile variable expected\n",file->nbline,iparser-currentline);
 			}
@@ -4638,38 +4606,6 @@ link_mgcamd_user:
 				if (cardserver->option.server.threshold<0) cardserver->option.server.threshold = 0;
 				else if (cardserver->option.server.threshold>30) cardserver->option.server.threshold = 30;
 			}
-			else if (!strcmp(str,"SEND")) {
-				parse_name(str);
-				uppercase(str);
-				if (!strcmp(str,"SID")) {
-					parse_spaces();
-					if ((*iparser!=':')&&(*iparser!='=')) {
-						mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
-						continue;
-					} else iparser++;
-					parse_int(str);
-					cardserver->option.cssendsid = atoi(str);
-				}
-				else if (!strcmp(str,"CAID")) {
-					parse_spaces();
-					if ((*iparser!=':')&&(*iparser!='=')) {
-						mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
-						continue;
-					} else iparser++;
-					parse_int(str);
-					cardserver->option.cssendcaid = atoi(str);
-				}
-				else if (!strcmp(str,"PROVID")) {
-					parse_spaces();
-					if ((*iparser!=':')&&(*iparser!='=')) {
-						mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
-						continue;
-					} else iparser++;
-					parse_int(str);
-					cardserver->option.cssendprovid = atoi(str);
-				}
-				else mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(%d,%d): cardserver send variable expected\n",file->nbline,iparser-currentline);
-			}
 			else mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(%d,%d): cardserver variable expected\n",file->nbline,iparser-currentline);
 		}
 
@@ -4931,14 +4867,6 @@ link_mgcamd_user:
 					continue;
 				} else iparser++;
 				cardserver->option.fsharemgcamd = parse_boolean();
-			}
-			else if (!strcmp(str,"EXPIRED")) {
-				parse_spaces();
-				if ((*iparser!=':')&&(*iparser!='=')) {
-					mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
-					continue;
-				} else iparser++;
-				cardserver->option.fshareexpired = parse_boolean();
 			}
 		}
 

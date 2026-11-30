@@ -484,7 +484,6 @@ struct cardserver_data
 		int fsharecccam;
 		int fsharenewcamd;
 		int fsharemgcamd;
-		int fshareexpired;
 
 		// allow incoming dcw from...
 		int fallowcccam;	// Allow cccam server protocol to decode ecm
@@ -563,9 +562,6 @@ struct cardserver_data
 		int cachesendrep;
 
 		int fmaxuphops; // allowed cards distance to decode ecm
-		int cssendcaid; // flag send caid to servers
-		int cssendprovid; // flag send provid to servers
-		int cssendsid; // flag send sid to servers
 		// Servers Config
 		struct {
 			uint32_t max;		// Maximum sevrer nb available to decode one ecm request

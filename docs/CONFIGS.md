@@ -383,9 +383,29 @@ Nas F-lines CCcam existe ainda a opção de cliente `ARBITER_MAX` (v1.61.2): tec
 
 ### 13.4 Ainda por documentar
 
-O parser aceita também `ADMINUSER`, `ADMINPASS`, `MGUSER`, `TRACE` e `EXPIRED`, sem descrição fiável nos comentários do código. Rever antes de os documentar.
+O parser aceita também `ADMINUSER`, `ADMINPASS` e `TRACE`, sem descrição fiável nos comentários do código. Rever antes de os documentar. (`MGUSER` é alias de `MG` — ver 13.6.)
 
 ### 13.5 Opções obsoletas
 
 - `CONSTCW FILE:` já não é lido pelo parser (aparece como `unknown option` no log em cada arranque). Não faz mal: sem ele, o emulador usa o `Softcam.cfg` que está na mesma pasta do `multics.cfg`.
 - Sub-opções desconhecidas dentro de `DCW ...` são **ignoradas em silêncio**: um erro de escrita (ex.: `DCW CYCLE ENGINE`) não gera aviso no log.
+- `SEND SID` / `SEND CAID` / `SEND PROVIDER` (perfil): **removidas na v1.70.26**. Eram lidas mas nunca usadas (o ECM é sempre enviado ao reader com caid/provid/sid). Já não têm efeito.
+- `FSHARE EXPIRED` (perfil): **removida na v1.70.26**. Era lida mas nunca usada.
+
+### 13.6 Aliases e nomes equivalentes
+
+Vários nomes de opção são sinónimos — o parser aceita-os como a **mesma** opção:
+
+| Nomes equivalentes | Opção |
+|---|---|
+| `ECMTIME` = `TIMEPERECM` | tempo mínimo antes de enviar o pedido ao reader (`server.timeperecm`). |
+| `CHK` = `CHECK` = `CHECKSUM` | proteção NAGRA por checksum. |
+| `PROV` = `PROVIDER` | provider (NAGRA). |
+| `ENDDATE` = `EXPIRE` | data de validade do cliente. |
+| `MG` = `MGUSER` | utilizador mgcamd. |
+
+**Atenção — `VALIDECMTIME` é sobrecarregado** (mesmo nome, significado diferente consoante o bloco):
+- Num bloco de reader/`SERVER`: tempo máximo de resposta do reader (`server.validecmtime`).
+- Num bloco `CACHEEX`: validade das CWs recebidas por cacheEX (`cacheexvalidtime`).
+
+Nota: `ECMTIME` (tempo mínimo antes de pedir) soa parecido a `VALIDECMTIME` (tempo máximo de resposta), mas são opções distintas.

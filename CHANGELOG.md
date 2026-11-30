@@ -1,3 +1,11 @@
+## v1.70.26 (2026-11-30) - Auditoria: fix overflow webif, badcwrecon por perfil, limpeza de opcoes mortas
+- **Auditoria exaustiva ao codigo** (bugs + todas as opcoes de config). Resultado: codigo bem mantido - sem bugs de memoria nos parsers de rede, sem fugas de FD/lock, sem erros de logica comuns. Achados corrigidos:
+- **FIX overflow (webif)**: as 6 paginas de cliente que mostram o ECM faziam `array2hex(ecm->ecm, http_buf, ecm->ecmlen)` para um `http_buf[2048]`; um ECM acima de ~682 bytes (o limite aceite e' `MAX_ECM_SIZE`=700) estourava a pilha. Buffer passou a `4*MAX_ECM_SIZE`. ECMs normais (Nagra 146) nunca foram afetados; o risco era com ECMs muito grandes/forjados.
+- **FIX badcwrecon por perfil**: o `DCW BADCW RECONNECT` era parseado por perfil mas o loadbalance so' usava o valor do `[DEFAULT]` (o do perfil era ignorado em silencio). Agora usa o valor do perfil que serve o caid; `[DEFAULT]` so' quando nao ha perfil para o caid. `0` por perfil mantem-se `0=off`.
+- **Limpeza de opcoes mortas**: removidas `SEND SID/CAID/PROVIDER` e `FSHARE EXPIRED` (perfil) - eram lidas mas nunca usadas (0 leituras em todo o codigo). Sem efeito funcional.
+- **Docs**: `docs/CONFIGS.md` 13.6 - aliases (`ECMTIME`=`TIMEPERECM`, `CHK`/`CHECK`/`CHECKSUM`, `PROV`/`PROVIDER`, `ENDDATE`/`EXPIRE`, `MG`/`MGUSER`) e aviso de que `VALIDECMTIME` e' sobrecarregado (SERVER vs CACHEEX).
+- Compila limpo (zig x64/x32).
+
 ## v1.70.25 (2026-11-30) - SERVER FASTEST: ordenar fontes por velocidade
 - **Problema generico**: o `srvtab_arrange` (loadbalance) ordenava as fontes livres por `lastecmtime` (round-robin de equidade), ignorando a velocidade. Resultado: uma fonte lenta e' escolhida tanto como uma rapida, e a latencia de entrega fica pela fonte lenta que calhar. (O proprio codigo tinha o TODO "classify by ecmtime".)
 - **Novo**: opcao de perfil `SERVER FASTEST: <ms>` (0 = off, comportamento classico). Com `<ms>`>0, as fontes sao ordenadas primeiro por ESCALAO de velocidade (`ecmtime`/`ms`) e so' dentro do mesmo escalao se mantem o round-robin por `lastecmtime`. Assim o cardproxy prefere genericamente a(s) fonte(s) mais rapida(s) - seja qual for a fonte, sem a nomear - sem martelar uma so' (equidade dentro do escalao; `BUDGET ASK`/pacing ja limitam storms).

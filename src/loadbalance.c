@@ -309,7 +309,9 @@ void dcw_badmark(int srcid, uint16_t caid, uint16_t sid)
 	// - cwbad efectivo (decay como no health) acima do limite -> desconectar o
 	//   reader (a thread reconecta de novo, sessao limpa junto do servidor remoto)
 	// - cooldown de 15min para nao entrar em loop de reconexoes
-	int recon = cfg_default_badcwrecon();
+	// v1.70.26: badcwrecon por perfil (perfil que serve este caid); DEFAULT so' se nao houver perfil p/ o caid. Perfil=0 mantem-se 0=off.
+	struct cardserver_data *csp = getcsbycaidprov(caid, 0);
+	int recon = csp ? csp->option.dcw.badcwrecon : cfg_default_badcwrecon();
 	if (recon>0) {
 		int cwbad_eff = (int)s->cwbad;
 		if (s->cwbad_time) {

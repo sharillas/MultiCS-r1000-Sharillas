@@ -1098,7 +1098,7 @@ void http_send_text(int sock, char *buf)
 
 void http_send_ecmstatus(struct tcp_buffer_data *tcpbuf, int sock, ECM_DATA *ecm)
 {
-	char http_buf[2048];
+	char http_buf[4*MAX_ECM_SIZE]; // v1.70.26: dump de ECM grande (ecmlen ate MAX_ECM_SIZE) nao cabia em 2048
 	tcp_writestr(tcpbuf, sock, "<table class=\"infotable\"><tbody>\n" );
 	snprintf( http_buf, sizeof(http_buf),"<tr><th>Current Ecm Request</th></tr>\n");
 	tcp_write(tcpbuf, sock, http_buf, strlen(http_buf) );
@@ -2023,7 +2023,7 @@ void http_send_camd35(int sock, http_request *req)
 
 void http_send_cs378x_client(int sock, http_request *req)
 {
-	char http_buf[2048];
+	char http_buf[4*MAX_ECM_SIZE]; // v1.70.26: dump de ECM grande nao cabia em 2048
 	struct tcp_buffer_data tcpbuf;
 
 	// Get Params
@@ -2433,7 +2433,7 @@ void http_key14hex(const uint8_t *key, char *out, int outsz)
 
 void http_send_camd35_client(int sock, http_request *req)
 {
-	char http_buf[2048];
+	char http_buf[4*MAX_ECM_SIZE]; // v1.70.26: dump de ECM grande nao cabia em 2048
 	struct tcp_buffer_data tcpbuf;
 
 	// Get Params
@@ -7239,7 +7239,7 @@ void http_send_newcamd(int sock, http_request *req) // page, div, row
 ///////////////////////////////////////////////////////////////////////////////
 void http_send_newcamd_client(int sock, http_request *req)
 {
-	char http_buf[2048];
+	char http_buf[4*MAX_ECM_SIZE]; // v1.70.26: dump de ECM grande nao cabia em 2048
 	struct tcp_buffer_data tcpbuf;
 	char *str_id = isset_get( req, "id");
 	if (!str_id) { http_send_redirect(sock, "/newcamd"); return; } //error
@@ -8815,7 +8815,7 @@ void http_send_cacheex(int sock, http_request *req)
 
 void http_send_cccam_client(int sock, http_request *req)
 {
-	char http_buf[2048];
+	char http_buf[4*MAX_ECM_SIZE]; // v1.70.26: dump de ECM grande nao cabia em 2048
 	struct tcp_buffer_data tcpbuf;
 
 
@@ -9644,7 +9644,7 @@ void http_send_mgcamd(int sock, http_request *req)
 
 void http_send_mgcamd_client(int sock, http_request *req)
 {
-	char http_buf[2048];
+	char http_buf[4*MAX_ECM_SIZE]; // v1.70.26: dump de ECM grande nao cabia em 2048
 	struct tcp_buffer_data tcpbuf;
 
 	// Get Params
