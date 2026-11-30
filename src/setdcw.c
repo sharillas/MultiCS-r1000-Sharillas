@@ -1119,7 +1119,7 @@ void ecm_setdcwdata( ECM_DATA *ecm, uint8_t dcw[16], int srctype, int srcid )
 		if (agree_need < 1) agree_need = 1;
 		int same = 0;
 		int ai;
-		uint32_t agrp[8]; int nagrp = 0; // v1.71 DCW PROBE YES: readers do mesmo backend contam 1x
+		uint32_t agrp[8]; int nagrp = 0; // v1.70.23: readers do mesmo backend contam 1x (PROBE LOG ou YES)
 		for (ai=0; ai<ecm->server_totalsent; ai++) {
 			// v1.63.2 FIX: o dcwcmp16 devolve VERDADEIRO quando IGUAL - o ! inverteu
 			// o consenso (contava as fontes que DISCORDAM). Agora conta as iguais.
@@ -1128,7 +1128,10 @@ void ecm_setdcwdata( ECM_DATA *ecm, uint8_t dcw[16], int srctype, int srcid )
 				memcpy(sdcw, ecm->server[ai].dcw, 16);
 				dcw_profile_xform(cs, ecm, sdcw); // v1.70.19: mesma saida que o dcw recebido
 				if ( dcwcmp16(sdcw, dcw) ) {
-					struct server_data *gs = (cs->option.dcw.probe==2) ? getsrvbyid(ecm->server[ai].srvid) : NULL;
+					// v1.70.23: dedup por backend tambem em PROBE LOG (nao so' YES).
+					// A sonda agrupa os readers em LOG na mesma; dois fronts do mesmo
+					// gerador deixam de valer 2 no AGREE. Sem exclusao (LOG nao exclui).
+					struct server_data *gs = (cs->option.dcw.probe) ? getsrvbyid(ecm->server[ai].srvid) : NULL;
 					if ( gs && gs->probe_group && gs->probe_ghave ) {
 						int gi, dup = 0;
 						for (gi=0; gi<nagrp; gi++) if (agrp[gi]==gs->probe_group) { dup = 1; break; }
