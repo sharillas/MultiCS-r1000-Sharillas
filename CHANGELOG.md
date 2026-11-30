@@ -1,3 +1,7 @@
+## v1.70.28 (2026-11-30) - CHANHEALTH: pagina integrada no menu da GUI
+- A pagina `/chanhealth` passa a ter **entrada propria no menu** do webif (a seguir a Servers) e usa o **tema/CSS do MultiCS** (antes era standalone). Tabela `infotable`: Canal, CWs, NOK, NOK%, latencia media/max e Estado (envenenado/lento/ok), com auto-refresh.
+- Só apresentacao - sem alteracoes de comportamento. `DCW CAIDGUARD` continua default OFF.
+
 ## v1.70.27 (2026-11-30) - CHANHEALTH: observabilidade por canal + auto-deteccao de porta envenenada
 Motivacao (estudo seccao 17, provado): quando um SID vem em 2 CA systems (ex. 1802 NOS + 1814 MEO, simulcrypt), uma das portas e' respondida por GERADORES (CW falsa, checksum-valida). A box pede os dois, mistura as CW no descrambler -> freeze. A porta ma' denuncia-se porque a box RE-PEDE o mesmo ECM (feedback do cliente / dcw_badmark).
 - **Novo subsistema `chanhealth.c`**: saude por canal (caid:sid), tabela fixa sem locks (contadores aproximados, nunca crasha). Dois sinais, sem mexer na box:

@@ -785,6 +785,7 @@ char http_javascript[] = "<script src=\"/customjs.js?v=1700\"></script>\n";
 #define PAGE_CONFIGURATIONS 17
 #define PAGE_PACKAGES  18
 #define PAGE_WATCHDOG  19
+#define PAGE_CHANHEALTH 20
 
 
 char *yesno( int a )
@@ -834,6 +835,9 @@ void tcp_write_menu(struct tcp_buffer_data *tcpbuf, int sock, int selected)
 		sprintf( label, "Servers <span class='badge-count'> %d </span>", total_servers());
 		sprintf( buf, class, "/servers", label); tcp_writestr(tcpbuf, sock, buf);
 	}
+	// Chanhealth (v1.70.28): saude por canal + auto-deteccao de porta envenenada
+	if (selected==PAGE_CHANHEALTH) class = cSelected; else class = cNormal;
+	sprintf( buf, class, "/chanhealth", "Chanhealth"); tcp_writestr(tcpbuf, sock, buf);
 	// Clientes (dropdown com os 7 protocolos - v1.51)
 	{
 		int isclient = (selected==PAGE_NEWCAMD)||(selected==PAGE_CCCAM)||(selected==PAGE_MGCAMD)
@@ -4181,7 +4185,7 @@ void allconnected_servers( int *all, int *cccam, int *newcamd )
 	}
 }
 
-// v1.70.27 CHANHEALTH: pagina de observabilidade por canal (/chanhealth)
+// v1.70.27 CHANHEALTH: pagina de observabilidade por canal (/chanhealth) - v1.70.28 integrada no menu/tema
 void http_send_chanhealth(int sock, http_request *req)
 {
 	struct tcp_buffer_data tcpbuf;
@@ -4189,39 +4193,40 @@ void http_send_chanhealth(int sock, http_request *req)
 	int i;
 	tcp_init(&tcpbuf);
 	tcp_write(&tcpbuf, sock, http_replyok, strlen(http_replyok));
-	tcp_writestr(&tcpbuf, sock,
-		"<!DOCTYPE html><html><head><meta charset='utf-8'><meta http-equiv='refresh' content='10'>"
-		"<title>Channel Health</title><style>"
-		"body{font-family:monospace;background:#111;color:#ddd;margin:16px}"
-		"h2{color:#fff;margin:0 0 4px}p{color:#aaa;margin:4px 0 12px}"
-		"table{border-collapse:collapse}th,td{border:1px solid #333;padding:3px 9px;text-align:right}"
-		"th{background:#222;color:#9cf}td.l,th.l{text-align:left}"
-		".bad{color:#f66;font-weight:bold}.slow{color:#fc6}.ok{color:#6c6}"
-		"</style></head><body>");
+	tcp_write(&tcpbuf, sock, http_html, strlen(http_html));
+	tcp_write(&tcpbuf, sock, http_head, strlen(http_head));
+	tcp_writestr(&tcpbuf, sock, "<title>Channel Health</title>\n<meta http-equiv='refresh' content='15'>");
+	tcp_writestr(&tcpbuf, sock, "<style>");
+	tcp_write(&tcpbuf, sock, style_css, strlen(style_css));
+	tcp_writestr(&tcpbuf, sock, "</style>");
+	tcp_write(&tcpbuf, sock, http_head_, strlen(http_head_));
+	tcp_writestr(&tcpbuf, sock, "<body>");
+	tcp_write_menu(&tcpbuf, sock, PAGE_CHANHEALTH);
+	tcp_writestr(&tcpbuf, sock, "<div id='mainDiv' style='padding:16px'>");
 	snprintf(line, sizeof(line),
-		"<h2>Channel Health</h2><p>Auto-deteccao de porta envenenada (CAIDGUARD=<b>%s</b>). "
-		"NOK = re-pedido do cliente (CW nao serviu). 'envenenado' = NOK alto + outro CAID no mesmo SID saudavel. "
-		"'lento' = latencia media alta.</p>",
+		"<h2>Channel Health</h2><p>Saude por canal e auto-deteccao de porta envenenada (CAIDGUARD=<b>%s</b>). "
+		"<b>NOK</b> = re-pedido do cliente (a CW nao serviu). <b>envenenado</b> = NOK alto + outro CAID no mesmo SID saudavel. "
+		"<b>lento</b> = latencia media alta (fonte lenta).</p>",
 		(g_caidguard==2)?"ENFORCE":(g_caidguard==1)?"LOG":"OFF");
 	tcp_writestr(&tcpbuf, sock, line);
 	tcp_writestr(&tcpbuf, sock,
-		"<table><tr><th class=l>Canal</th><th>CWs</th><th>NOK</th><th>NOK%</th>"
-		"<th>Lat media</th><th>Lat max</th><th class=l>Estado</th></tr>");
+		"<table class='infotable'><thead><tr><th>Canal</th><th>CWs</th><th>NOK</th><th>NOK%</th>"
+		"<th>Lat media (ms)</th><th>Lat max (ms)</th><th>Estado</th></tr></thead><tbody>");
 	for (i=0; i<CHANHEALTH_MAX; i++) {
 		struct chanhealth_data *e = &g_chanhealth[i];
 		if (!e->caid || !e->cwcount) continue;
 		uint32_t nokpct = (e->nokcount*100)/e->cwcount;
 		uint32_t latavg = e->lat_sum/e->cwcount;
-		const char *cls="ok"; const char *st="ok";
-		if (chanhealth_is_poisoned(e->caid, e->sid)) { cls="bad"; st="envenenado"; }
-		else if (latavg>1000) { cls="slow"; st="lento"; }
+		const char *st="ok"; const char *col="#5EEAD4";
+		if (chanhealth_is_poisoned(e->caid, e->sid)) { st="envenenado"; col="#f66"; }
+		else if (latavg>1000) { st="lento"; col="#fc6"; }
 		snprintf(line, sizeof(line),
-			"<tr><td class=l>%04x:%04x</td><td>%u</td><td>%u</td><td class=%s>%u%%</td>"
-			"<td>%u</td><td>%u</td><td class='l %s'>%s</td></tr>",
-			e->caid, e->sid, e->cwcount, e->nokcount, cls, nokpct, latavg, e->lat_max, cls, st);
+			"<tr><td>%04x:%04x</td><td>%u</td><td>%u</td><td>%u%%</td>"
+			"<td>%u</td><td>%u</td><td style='color:%s;font-weight:bold'>%s</td></tr>",
+			e->caid, e->sid, e->cwcount, e->nokcount, nokpct, latavg, e->lat_max, col, st);
 		tcp_writestr(&tcpbuf, sock, line);
 	}
-	tcp_writestr(&tcpbuf, sock, "</table></body></html>");
+	tcp_writestr(&tcpbuf, sock, "</tbody></table></div></body></html>");
 	tcp_flush(&tcpbuf, sock);
 }
 
