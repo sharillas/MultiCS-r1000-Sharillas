@@ -6,7 +6,7 @@ import re, sys, shutil, time
 
 cfg = sys.argv[1]
 want = dict(a.split('=', 1) for a in sys.argv[2:])
-raw = open(cfg, encoding='utf-8', errors='surrogateescape').read()
+raw = open(cfg, encoding='utf-8', errors='surrogateescape', newline='').read()
 nl = '\r\n' if '\r\n' in raw else '\n'
 lines = raw.split(nl)
 shutil.copy2(cfg, cfg + '.bak-sidlist-%d' % int(time.time()))

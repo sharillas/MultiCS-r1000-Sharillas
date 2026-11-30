@@ -36,7 +36,15 @@ comentadas dentro do proprio ficheiro):
   ip2country.csv       -> Base IP -> pais para as bandeiras da GUI
                           (IP_INICIO,IP_FIM,CC; amostra minima aqui -
                           a completa vai no pacote da build).
-  multics.css          -> Tema externo (copiar de ../Configs/).
+
+Notas (v1.70.30):
+  - Esta pasta e' a REFERENCIA comentada de todas as opcoes. Para comecar
+    depressa usa o pack pronto em ../Configs/ (Hispasat 30W MEO + NOS + cabo
+    NOS: so acrescentar servidores e clientes).
+  - Todas as linhas de clientes/servidores de exemplo vem COMENTADAS (#):
+    nunca actives uma linha de exemplo sem trocar o user/password.
+  - Os perfis [MEO] e [NOS] trazem SID LIST (so canais 30W + cabo NOS);
+    ver tools/SIDLIST.md. O tema da GUI esta embebido no binario.
 
 Notas:
   - Os protocolos camd35/cs378x/radegast/freecccam/ccam3 foram

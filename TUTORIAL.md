@@ -8,7 +8,7 @@
 ## 1. Instalação (5 minutos)
 
 1. Descarrega os binários (`multics.x64` / `multics.x32`, musl estático) para `/opt/multics/`.
-2. Copia a pasta `configs_exemplos/` para `/var/etc/` (ou usa `-C /var/etc/multics.cfg`).
+2. Copia a pasta `Configs/` (pack pronto: Hispasat 30W MEO + NOS + cabo NOS) para `/var/etc/` — `configs_exemplos/` é a referência comentada (ou usa `-C /var/etc/multics.cfg`).
 3. `chmod 755 /opt/multics/multics.x64`
 4. systemd (adaptar caminhos):
 
@@ -44,7 +44,6 @@ CACHE PORT: 5599
 FILE CHANNELINFO: "/var/etc/CCcam.channelinfo"
 FILE PROVIDERINFO: "/var/etc/CCcam.providers"
 FILE IP2COUNTRY: "/var/etc/ip2country.csv"
-FILE STYLESHEET: "/var/etc/multics.css"
 
 INCLUDE "/var/etc/profiles.cfg"
 INCLUDE "/var/etc/servidores.cfg"

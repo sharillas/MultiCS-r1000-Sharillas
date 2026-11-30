@@ -2,6 +2,12 @@
 - **FIX acentos**: a pagina `/chanhealth` nao declarava `charset=utf-8` (faltava o meta `http_link` que as outras paginas usam) -> `ç`/acentos dos nomes apareciam embrulhados. Corrigido.
 - Nota de dados: os SIDs que apareciam sem nome em caid 1802 nao eram obsoletos - sao canais **DigiTV / DIGI HU / M7 em 0.8W**, que tambem usam Nagra 1802. Nomes tirados do lamedb completo da box (namespace `0e08`), etiquetados `[<operador> 0.8W]`; em SID partilhado prevalece NOS SAT 30W / NOS CABO.
 - Só apresentacao. Compila limpo (zig x64/x32); deploy validado.
+- **Configs (sem alteracao de binario)**:
+  - **`SID LIST` por perfil** (lista permitida): `[MEO]` so aceita os SIDs do Hispasat 30W e `[NOS]` os do 30W + cabo NOS; pedidos de outros satelites com o mesmo CAID levam `Channel denied`. Ferramentas `tools/gen_sidlist.py` + `tools/apply_sidlist.py`, doc em `tools/SIDLIST.md`.
+  - **`Configs/` passa a ser um pack limpo pronto a usar** (Hispasat 30W MEO + NOS + cabo NOS): `multics.cfg`, `profiles.cfg` (com SID LIST), `Servers.cfg` e `Clients.cfg` (so exemplos comentados), `CCcam.channelinfo` proprio, `LEIA-ME.txt`. Sem credenciais reais; basta mudar as passwords e acrescentar servidores/clientes. Validado a arrancar com o binario v1.70.30 (0 erros de config, 501/733 SIDs carregados). No perfil `[NOS]` os filtros de consenso (`SERVER ASK`/`DCW AGREE`) vem comentados (precisam de 3+ fontes).
+  - `package.ps1`: o pacote leva `Configs/` em `configs/` (o que o instalador copia) e `configs_exemplos/` em `exemplos/`; o instalador embutido usa `cp -n` (nao sobrescreve configs existentes).
+  - `configs_exemplos/`: todas as linhas de clientes/servidores de exemplo passam a vir **comentadas** (antes havia contas de exemplo activas, ex. `F: user pass`); `HTTP PASS` deixa de ser `admin`; `CCcam.channelinfo` com os nomes 30W + cabo NOS validados; SID LIST em `[MEO]`/`[NOS]`.
+  - **Removido o tema externo**: `multics.css` e a linha `FILE STYLESHEET` saem de todas as configs e docs (o tema esta embebido no binario; a opcao continua a existir no codigo).
 
 ## v1.70.29 (2026-11-30) - Channel Health: nome no menu + nomes de canais na pagina
 - Menu do webif: a entrada passa a chamar-se **"Channel Health"** (antes "Chanhealth").

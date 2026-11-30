@@ -1,0 +1,46 @@
+============================================================
+ MultiCS r1000 by Sharillas - PACK DE CONFIGS PRONTO A USAR
+ Hispasat 30W (MEO + NOS)  +  NOS CABO (DVB-C)
+============================================================
+
+Copia TODOS os ficheiros desta pasta para /var/etc/ e arranca:
+
+    /opt/multics/multics.x64 -C /var/etc/multics.cfg
+    (ou: systemctl start multics, se usaste o install.sh)
+
+So tens de fazer 3 coisas:
+
+  1. multics.cfg  -> mudar HTTP PASS e TELNET PASS
+                     (vem "muda-esta-password"; a GUI fica em http://IP:5500)
+  2. Servers.cfg  -> por os teus servidores/fontes (tirar o # dos exemplos)
+  3. Clients.cfg  -> por os teus clientes (tirar o # dos exemplos)
+
+Tudo o resto ja vem feito:
+
+  profiles.cfg       Perfis [MEO] (CAID 1814, porta newcamd 15002) e
+                     [NOS] (CAID 1802, porta 15003 - satelite E cabo).
+                     Cada perfil traz SID LIST: so aceita os canais do
+                     Hispasat 30W (e, no NOS, tambem os do cabo). Pedidos de
+                     outros satelites com o mesmo CAID (ex. DigiTV/M7 em
+                     0.8W, que tambem sao Nagra 1802) sao recusados.
+  CCcam.channelinfo  Nomes dos canais na GUI: [MEO SAT], [NOS SAT 30W],
+                     [NOS CABO].
+  CCcam.providers    Nomes dos providers na GUI.
+  Softcam.cfg        Chaves BISS/constantes do emulador.
+  blocked_ips.cfg    IPs bloqueados (gerido na GUI).
+  ip2country.csv     Bandeiras por IP na GUI.
+
+Portas (abrir no firewall as que usares):
+  GUI 5500/tcp | CCcam 16000/tcp | MGcamd 21000/tcp | cs378x 8600/tcp
+  camd35 7502/udp | Newcamd 15002/tcp (MEO) e 15003/tcp (NOS) | cache 5599/udp
+  Telnet 5600 = texto puro: manter FECHADO.
+
+A saber:
+  - Nao ha nenhum cliente nem servidor activo neste pack: sem Servers.cfg
+    preenchido nao abre nenhum canal.
+  - Chave DES newcamd dos perfis: a generica (01 02 ... 14), em profiles.cfg.
+  - Um canal novo da MEO/NOS que nao esteja na SID LIST fica bloqueado ate
+    regenerares a lista: ver tools/SIDLIST.md no repositorio.
+  - No perfil [NOS] os filtros de consenso (SERVER ASK / DCW AGREE) vem
+    comentados: so servem com 3 ou mais fontes NOS (com menos nao abre nada).
+  - Todas as opcoes explicadas: docs/CONFIGS.md e a pasta configs_exemplos/.

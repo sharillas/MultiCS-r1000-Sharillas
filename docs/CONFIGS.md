@@ -46,7 +46,6 @@ INCLUDE "/var/etc/CacheEX.cfg"
 
 CONSTCW FILE: "/var/etc/Softcam.cfg"
 BLOCKEDIP FILE: "/var/etc/blocked_ips.cfg"
-FILE STYLESHEET: "/var/etc/multics.css"
 ```
 
 ---

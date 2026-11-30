@@ -9,7 +9,10 @@ CONTÉM:
   bin/multics.x32        binário 32-bit
   bin/tools_update_*.py  ferramentas (Update Channel Info + Update SoftCam.Key
                          + Update Ip2Country diário)
-  configs/               multics.cfg, profiles.cfg, CSS, ip2country.csv, etc.
+  configs/               PACK PRONTO A USAR (Hispasat 30W MEO+NOS + cabo NOS):
+                         multics.cfg, profiles.cfg (com SID LIST), Servers.cfg,
+                         Clients.cfg, CCcam.channelinfo, ip2country.csv, ...
+  exemplos/              referencia comentada de todas as opcoes (nao instalada)
   install.sh             instalador (SEM GIT: copia só binários + configs para
                          a VPS, cria serviço systemd, e no fim mostra um GUIA
                          completo do projeto para quem instala)

@@ -30,7 +30,7 @@ chmod 755 $DIR/multics.x64 $DIR/multics.x32
 echo "== 2/4: copiar configs para /var/etc/ =="
 mkdir -p /var/etc
 cp -n configs/* /var/etc/ 2>/dev/null   # -n: nao sobrescreve ficheiros ja existentes
-chmod 666 /var/etc/*.cfg /var/etc/CCcam.* /var/etc/ip2country.csv /var/etc/multics.css 2>/dev/null
+chmod 666 /var/etc/*.cfg /var/etc/CCcam.* /var/etc/ip2country.csv 2>/dev/null
 echo "   (usa -n: se ja tinhas configs tuas, ficam intactas)"
 
 echo "== 3/4: servico systemd (inicio automatico) =="

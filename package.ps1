@@ -13,8 +13,12 @@ New-Item -ItemType Directory -Force -Path $BinDir, $CfgDir | Out-Null
 
 Copy-Item (Join-Path $PSScriptRoot "build/multics.x64") $BinDir
 Copy-Item (Join-Path $PSScriptRoot "build/multics.x32") $BinDir
-Copy-Item (Join-Path $PSScriptRoot "configs_exemplos/*") $CfgDir
-Copy-Item (Join-Path $PSScriptRoot "Configs/ip2country.csv") $CfgDir
+# configs/  = PACK PRONTO A USAR (Hispasat 30W MEO+NOS + cabo NOS) - e' o que o install.sh copia para /var/etc
+Copy-Item (Join-Path $PSScriptRoot "Configs/*") $CfgDir
+# exemplos/ = referencia comentada de todas as opcoes (NAO e' instalada)
+$ExDir = Join-Path $Dist "exemplos"
+New-Item -ItemType Directory -Force -Path $ExDir | Out-Null
+Get-ChildItem (Join-Path $PSScriptRoot "configs_exemplos") -File | Where-Object { $_.Name -ne "ip2country.csv" } | Copy-Item -Destination $ExDir
 
 # ferramentas de atualizacao (Update Channel Info + Update SoftCam.Key)
 foreach ($t in @("C:\TMP\opencode\tools_update_channelinfo.py","C:\TMP\opencode\tools_update_softcam.py")) {
@@ -32,9 +36,9 @@ mkdir -p $DIR/configs /var/etc
 cp bin/multics.x64 bin/multics.x32 $DIR/
 cp bin/tools_update_*.py $DIR/ 2>/dev/null
 cp configs/* $DIR/configs/
-cp configs/* /var/etc/
+cp -n configs/* /var/etc/   # -n: nao sobrescreve configs que ja existam
 chmod 755 $DIR/multics.x64 $DIR/multics.x32 $DIR/tools_update_*.py
-chmod 666 /var/etc/*.cfg /var/etc/CCcam.* /var/etc/ip2country.csv /var/etc/multics.css 2>/dev/null
+chmod 666 /var/etc/*.cfg /var/etc/CCcam.* /var/etc/ip2country.csv 2>/dev/null
 # servico systemd a correr como ROOT (a GUI salva/uploads/restart sem problemas
 # de permissoes mesmo que a comunidade mude os ficheiros para 755)
 cat > /etc/systemd/system/multics.service <<EOF

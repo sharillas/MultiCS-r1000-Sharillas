@@ -87,11 +87,24 @@ Depois abre `http://SEU_IP:5500` → login (default `admin`/`admin`) → **Dashb
 | `CCcam.providers` | Nomes de providers para a GUI |
 | `CCcam.lite` | BUILD LITE: canais activos (CAID:PROVID:SID) |
 | `ip2country.csv` | Base IP → país (bandeiras na GUI) |
-| `multics.css` | Tema externo (dark/light) |
 
 **Nota (v1.70.28)**: o código e a GUI gravam em `Servers.cfg` e `Clients.cfg` (é a convenção usada em produção); os ficheiros `servidores.cfg` / `clientes_*.cfg` são alternativas válidas via `INCLUDE`.
 
 **Estrutura v1.28 (PT)**: os antigos `profiles.cfg`, `Nlines.cfg`, `users.cfg`, `Mgcamd.cfg`, `Camd35.cfg`, `Cache.cfg`, `CacheEX.cfg`, `1-Clients.cfg` foram reorganizados nos ficheiros acima. Os nomes antigos continuam aceites no editor/upload da GUI (compatibilidade).**Todos os ficheiros têm exemplos comentados completos** em `configs_exemplos/` (cada opção explicada em PT). Guia de configuração detalhado: **[docs/CONFIGS.md](docs/CONFIGS.md)**
+
+### Pack pronto a usar — Hispasat 30W (MEO + NOS) + cabo NOS
+
+A pasta **`Configs/`** é um pack limpo, pronto a copiar para `/var/etc/` (é o que vai no pacote de release):
+
+| Ficheiro | O que tens de fazer |
+|---|---|
+| `multics.cfg` | mudar `HTTP PASS` e `TELNET PASS` |
+| `Servers.cfg` | pôr os teus servidores/fontes (exemplos comentados) |
+| `Clients.cfg` | pôr os teus clientes (exemplos comentados) |
+| `profiles.cfg` | nada — perfis `[MEO]` (1814) e `[NOS]` (1802, satélite + cabo) já com `SID LIST` |
+| `CCcam.channelinfo` | nada — nomes `[MEO SAT]`, `[NOS SAT 30W]`, `[NOS CABO]` |
+
+Os perfis só aceitam os canais do Hispasat 30W (e do cabo NOS): pedidos de outros satélites que usem o mesmo CAID (ex. DigiTV/M7 em 0.8°W, também Nagra `1802`) recebem `Channel denied`. Ver [`tools/SIDLIST.md`](tools/SIDLIST.md) para regenerar as listas. `configs_exemplos/` continua a ser a referência comentada de todas as opções (com todas as linhas de clientes/servidores de exemplo comentadas).
 
 Fluxo mínimo para funcionar:
 
@@ -202,7 +215,7 @@ powershell -ExecutionPolicy Bypass -File package.ps1
 # deploy para a VPS (credenciais em deploy.secrets.ps1 - gitignored)
 powershell -ExecutionPolicy Bypass -File deploy.ps1
 
-# regenerar CSS/JS embutido (httpstyle.c) depois de mudar Configs/multics.css
+# regenerar CSS/JS embutido (httpstyle.c) depois de mudar gui_embedded_style.css / gui_embedded_customjs.js
 python tools_generate_httpstyle.py
 ```
 
