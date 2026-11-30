@@ -175,7 +175,7 @@ static void probe_group_update( struct server_data *srv )
 // Chamar com prg.lockecm. O reader ja foi libertado (busy=0) pelo chamador.
 void probe_reply( struct server_data *srv, ECM_DATA *ecm, uint8_t *cw )
 {
-	char nm[96], hex[40];
+	char nm[96], hex[64]; // 16 bytes em hex = 48 chars + NUL (array2hex: 3 chars/byte); hex[40] estourava a pilha
 	int kind = srv->probe_active;
 	uint32_t ms = GetTickCount() - srv->probe_time;
 	probe_srvname(srv, nm, sizeof(nm));

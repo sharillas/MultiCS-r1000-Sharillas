@@ -858,11 +858,13 @@ static void x64_sighandlerPrint(int signo, int code, ucontext_t *context)
 void sighandler(int signo, siginfo_t *si, void *ctx)
 {
 	x64_sighandlerPrint (signo, si->si_code, (ucontext_t *) ctx);
-	// relancar o sinal com o handler por defeito -> gera core dump
-	// (para analise post-mortem com gdb) e o exit passa a ser o do sinal
+	// v1.70.22: repor o handler por defeito e VOLTAR. A instrucao que falhou volta a
+	// falhar ja sem handler -> core dump no ponto exacto e o systemd ve o sinal real.
+	// (antes: raise() com o sinal bloqueado dentro do handler + _exit(1) = "exit 1"
+	// sem core dump, o que escondia os SIGSEGV)
 	signal(signo, SIG_DFL);
-	raise(signo);
-	_exit (1);
+	if (si->si_code <= 0) raise(signo); // sinal enviado por kill(): entregue ao voltar
+	return;
 }
 
 void install_handler (void)
