@@ -427,6 +427,33 @@ char *cs_accept_ecm(struct cardserver_data *cs, uint16_t caid, uint32_t provid, 
 	return NULL;
 }
 
+// v1.70.24: filtro CAID/SID por CLIENTE (anti-swap).
+// Quando um canal e' pedido em 2 CA systems, permite nao responder ao CAID errado
+// a um cliente especifico, para a box cair no outro ECMPID (CW certa, sem freeze).
+// Configurado no bloco USER: onlycaid = <lista> ; ignore = <caid|caid:sid,...>.
+// Devolve string de erro (vai para o log "decode failed ... %s" e NOK) ou NULL.
+// Nucleo independente da struct (newcamd usa cs_client_data, CCcam usa cc_client_data).
+char *filter_ecm_check(const uint16_t *fltonly, int nfltonly, const uint32_t *fltign, int nfltign, uint16_t caid, uint16_t sid)
+{
+	if (nfltonly) {
+		int i, ok = 0;
+		for (i=0; i<nfltonly; i++) if (fltonly[i]==caid) { ok = 1; break; }
+		if (!ok) return("Client CAID filter");
+	}
+	if (nfltign) {
+		int i;
+		uint32_t kc = ((uint32_t)caid)<<16;
+		uint32_t ks = kc | sid;
+		for (i=0; i<nfltign; i++) if (fltign[i]==kc || fltign[i]==ks) return("Client ignore filter");
+	}
+	return NULL;
+}
+char *client_filter_ecm(struct cs_client_data *cli, uint16_t caid, uint16_t sid)
+{
+	if (!cli) return NULL;
+	return filter_ecm_check(cli->fltonly, cli->nfltonly, cli->fltign, cli->nfltign, caid, sid);
+}
+
 
 
 ///////////////////////////////////////////////////////////////////////////////

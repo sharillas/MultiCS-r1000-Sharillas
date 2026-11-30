@@ -296,6 +296,9 @@ struct PACK cs_client_data
 	uint8_t type; // Clients type: NEWCAMD
 	// Card
 	struct cs_card_data card;
+	// v1.70.24: filtro CAID/SID por cliente (anti-swap: nao responder ao CA system errado)
+	uint16_t fltonly[8]; uint8_t nfltonly; // whitelist de CAIDs (0 = sem filtro)
+	uint32_t fltign[16]; uint8_t nfltign;  // blacklist: (caid<<16)|sid, sid=0 = CAID inteiro
 	// Client Info Data
 	struct client_info_data *info;
 	char *realname;
@@ -969,6 +972,10 @@ struct PACK cc_client_data { // Connected Client
 
 	// v1.61.2 FAIR-SHARE: tecto de validacoes do arbitro (validacoes/min, 0=ilimitado)
 	uint16_t arbiter_max;
+
+	// v1.70.24: filtro CAID/SID por cliente (anti-swap: nao responder ao CA system errado)
+	uint16_t fltonly[8]; uint8_t nfltonly; // whitelist de CAIDs (0 = sem filtro)
+	uint32_t fltign[16]; uint8_t nfltign;  // blacklist: (caid<<16)|sid, sid=0 = CAID inteiro
 
 	struct {
 		int checknodeid;

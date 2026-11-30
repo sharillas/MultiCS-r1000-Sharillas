@@ -486,6 +486,7 @@ void cs_cli_recvmsg(struct cs_client_data *cli)
 					// CHECK FOR ECM
 					uint8_t cw1cycle;
 					char *error = cs_accept_ecm(cs,clicd.caid,clicd.provid,clicd.sid,ecm_getchid(data,clicd.caid), len, data, &cw1cycle);
+					if (!error) error = client_filter_ecm(cli, clicd.caid, clicd.sid); // v1.70.24: filtro por cliente
 					if (error) {
 						cs->ecmdenied++;
 						cli->ecmdenied++;

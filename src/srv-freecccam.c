@@ -474,6 +474,7 @@ void freecccam_cli_recvmsg(struct cc_client_data *cli)
 				// Check ECM
 				uint8_t cw1cycle;
 				char *error = cs_accept_ecm(cs,caid,provid,sid,ecm_getchid(data,caid), len-17, data, &cw1cycle);
+				if (!error) error = client_filter_ecm(cli, caid, sid); // v1.70.24: filtro por cliente
 				if (error) {
 					cli->ecmdenied++;
 					cs->ecmdenied++;

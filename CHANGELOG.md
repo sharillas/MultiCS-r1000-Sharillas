@@ -1,3 +1,12 @@
+## v1.70.24 (2026-11-30) - Filtro CAID/SID por cliente (anti-swap de CW)
+- **Problema**: quando um canal e' transmitido em 2 CA systems (ex. MEO 1814 e NOS 1802 no mesmo SID), a box pede os dois ECMPID e alimenta ambos os streams de CW ao mesmo descrambler. Como 1802 e 1814 dao CWs diferentes (medido: 354 CWs distintas no SID 0085, so' 1 partilhada), o descrambler salta -> freezes. O MultiCS entrega certo por CAID (cache com chave caid+provid+sid+hash, nao troca); a mistura e' na box.
+- **Novo**: filtro CAID/SID por CLIENTE, no bloco `USER`, para o servidor nao responder ao CA system errado a um cliente, forcando a box a cair no ECMPID certo:
+  - `onlycaid = 1814` (lista): so' responde a estes CAIDs a este cliente.
+  - `ignore = 1802` ou `ignore = 1802:0085` (lista de CAID ou CAID:SID): nao responde a estes.
+  - Verificado em `cs_accept_ecm` (CCcam, newcamd, FreeCCcam); devolve NOK limpo e regista "decode failed ... Client CAID filter / Client ignore filter".
+- Generico e opcional: sem filtro configurado = comportamento igual ao anterior (nada hardcoded). Complementa a config recomendada na box (oscam.dvbapi `P: 1814` + `D: 1802 <ms>`).
+- Sem alteracoes a clientes existentes ate' se configurar um filtro.
+
 ## v1.70.23 (2026-11-30) - DCW AGREE: dedup por backend tambem em DCW PROBE LOG
 - **Consenso honesto em modo LOG**: o `DCW AGREE` ja juntava os readers do mesmo backend numa so fonte (dois fronts do mesmo gerador deixam de valer 2), mas so' quando `DCW PROBE: YES`. Em `DCW PROBE: LOG` a deduplicacao estava desligada, por isso dois fronts do mesmo backend (ex. gallo multi/gallosat/gallus, que respondem a mesma CW ao mesmo ECM lixo) satisfaziam o "AGREE 2" sozinhos - consenso falso. Agora a dedup por grupo de backend da sonda aplica-se tambem em `LOG`, sem excluir ninguem (o modo `LOG` nao exclui). O "AGREE N" passa a exigir N backends independentes.
 - Impacto: na NOS (perfil com `SERVER ASK: 3` + `DCW AGREE: 2` + `DCW PROBE: LOG`) deixa de entregar uma CW so' porque dois fronts do mesmo gerador concordaram; pode subir o NOK honesto quando nao ha 2 backends independentes com a mesma CW.

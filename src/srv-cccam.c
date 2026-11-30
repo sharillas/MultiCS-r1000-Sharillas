@@ -882,6 +882,7 @@ inline void cc_cli_parsemsg(struct cc_client_data *cli, uint8_t *buf, int len)
 			// Chec for ECM
 			uint8_t cw1cycle;
 			char *error = cs_accept_ecm(cs,caid,provid,sid,ecm_getchid(data,caid), len-17, data, &cw1cycle);
+			if (!error) error = filter_ecm_check(cli->fltonly, cli->nfltonly, cli->fltign, cli->nfltign, caid, sid); // v1.70.24: filtro por cliente
 			if (error) {
 				cs->ecmdenied++;
 				cli->ecmdenied++;

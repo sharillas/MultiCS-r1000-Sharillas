@@ -2748,6 +2748,26 @@ link_cccam_client:
 							if (parse_hex(str)) cli->cacheex_mode = hex2int(str);
 						}
 #endif
+						// v1.70.24: filtro CAID/SID por cliente (anti-swap)
+						else if (!strcmp(str,"onlycaid")) { // onlycaid = 1814,1802
+							parse_spaces();
+							cli->nfltonly = 0;
+							while ( parse_hex(str)>0 && cli->nfltonly<8 ) {
+								cli->fltonly[cli->nfltonly++] = hex2int(str);
+								parse_spaces(); if (*iparser==',') iparser++;
+							}
+						}
+						else if (!strcmp(str,"ignore")) { // ignore = 1802,1802:0085
+							parse_spaces();
+							cli->nfltign = 0;
+							while ( parse_hex(str)>0 && cli->nfltign<16 ) {
+								uint32_t cc = hex2int(str); uint32_t ss = 0;
+								parse_spaces();
+								if (*iparser==':') { iparser++; if (parse_hex(str)>0) ss = hex2int(str); }
+								cli->fltign[cli->nfltign++] = (cc<<16) | (ss & 0xFFFF);
+								parse_spaces(); if (*iparser==',') iparser++;
+							}
+						}
 						else {
 							struct client_info_data *info = malloc( sizeof(struct client_info_data) );
 							strcpy(info->name, str);
@@ -3710,6 +3730,26 @@ link_mgcamd_user:
 									else break;
 									parse_spaces(); if (*iparser==',') iparser++;
 								}
+							}
+						}
+						// v1.70.24: filtro CAID/SID por cliente (anti-swap)
+						else if (!strcmp(str,"onlycaid")) { // onlycaid = 1814,1802
+							parse_spaces();
+							usr->nfltonly = 0;
+							while ( parse_hex(str)>0 && usr->nfltonly<8 ) {
+								usr->fltonly[usr->nfltonly++] = hex2int(str);
+								parse_spaces(); if (*iparser==',') iparser++;
+							}
+						}
+						else if (!strcmp(str,"ignore")) { // ignore = 1802,1802:0085
+							parse_spaces();
+							usr->nfltign = 0;
+							while ( parse_hex(str)>0 && usr->nfltign<16 ) {
+								uint32_t cc = hex2int(str); uint32_t ss = 0;
+								parse_spaces();
+								if (*iparser==':') { iparser++; if (parse_hex(str)>0) ss = hex2int(str); }
+								usr->fltign[usr->nfltign++] = (cc<<16) | (ss & 0xFFFF);
+								parse_spaces(); if (*iparser==',') iparser++;
 							}
 						}
 #ifdef CHECK_NEXTDCW
@@ -5758,6 +5798,9 @@ void update_cccam_clients(struct cccam_server_data *srv, struct cccam_server_dat
 			//
 			cli->uphops = newcli->uphops;
 			cli->allowemm = newcli->allowemm;
+			// v1.70.24: filtro CAID/SID por cliente (anti-swap)
+			memcpy(cli->fltonly, newcli->fltonly, sizeof(cli->fltonly)); cli->nfltonly = newcli->nfltonly;
+			memcpy(cli->fltign, newcli->fltign, sizeof(cli->fltign)); cli->nfltign = newcli->nfltign;
 #ifdef CACHEEX
 			if (cli->cacheex_mode!=newcli->cacheex_mode) {
 				cli->flags |= FLAG_DISCONNECT;
@@ -5876,6 +5919,9 @@ void update_cccam_cacheexclients(struct cccam_server_data *srv, struct cccam_ser
 			//
 			cli->uphops = newcli->uphops;
 			cli->allowemm = newcli->allowemm;
+			// v1.70.24: filtro CAID/SID por cliente (anti-swap)
+			memcpy(cli->fltonly, newcli->fltonly, sizeof(cli->fltonly)); cli->nfltonly = newcli->nfltonly;
+			memcpy(cli->fltign, newcli->fltign, sizeof(cli->fltign)); cli->nfltign = newcli->nfltign;
 #ifdef CACHEEX
 			if (cli->cacheex_mode!=newcli->cacheex_mode) {
 				cli->flags |= FLAG_DISCONNECT;
