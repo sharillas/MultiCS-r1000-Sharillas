@@ -1,3 +1,9 @@
+## v1.70.29 (2026-11-30) - Channel Health: nome no menu + nomes de canais na pagina
+- Menu do webif: a entrada passa a chamar-se **"Channel Health"** (antes "Chanhealth").
+- A pagina `/chanhealth` passa a **resolver o nome do canal** via `getchname()` (CCcam.channelinfo) em vez de mostrar `caid:sid` em bruto; mantem o `(caid:sid)` em cinzento como referencia. SIDs sem entrada no channelinfo continuam pelo id (feeds/desconhecidos).
+- Nota de dados: nomes NOS CABO (DVB-C) adicionados ao `CCcam.channelinfo` (ver `tools/nos_cabo/`), NOS SAT re-etiquetado `[NOS SAT 30W]`.
+- Só apresentacao. Compila limpo (zig x64/x32); deploy validado (NRestarts=0, a servir).
+
 ## v1.70.28 (2026-11-30) - CHANHEALTH: pagina integrada no menu da GUI
 - A pagina `/chanhealth` passa a ter **entrada propria no menu** do webif (a seguir a Servers) e usa o **tema/CSS do MultiCS** (antes era standalone). Tabela `infotable`: Canal, CWs, NOK, NOK%, latencia media/max e Estado (envenenado/lento/ok), com auto-refresh.
 - Só apresentacao - sem alteracoes de comportamento. `DCW CAIDGUARD` continua default OFF.

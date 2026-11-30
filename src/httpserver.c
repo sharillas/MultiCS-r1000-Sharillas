@@ -837,7 +837,7 @@ void tcp_write_menu(struct tcp_buffer_data *tcpbuf, int sock, int selected)
 	}
 	// Chanhealth (v1.70.28): saude por canal + auto-deteccao de porta envenenada
 	if (selected==PAGE_CHANHEALTH) class = cSelected; else class = cNormal;
-	sprintf( buf, class, "/chanhealth", "Chanhealth"); tcp_writestr(tcpbuf, sock, buf);
+	sprintf( buf, class, "/chanhealth", "Channel Health"); tcp_writestr(tcpbuf, sock, buf);
 	// Clientes (dropdown com os 7 protocolos - v1.51)
 	{
 		int isclient = (selected==PAGE_NEWCAMD)||(selected==PAGE_CCCAM)||(selected==PAGE_MGCAMD)
@@ -4221,9 +4221,9 @@ void http_send_chanhealth(int sock, http_request *req)
 		if (chanhealth_is_poisoned(e->caid, e->sid)) { st="envenenado"; col="#f66"; }
 		else if (latavg>1000) { st="lento"; col="#fc6"; }
 		snprintf(line, sizeof(line),
-			"<tr><td>%04x:%04x</td><td>%u</td><td>%u</td><td>%u%%</td>"
+			"<tr><td>%s <span style='color:#888'>(%04x:%04x)</span></td><td>%u</td><td>%u</td><td>%u%%</td>"
 			"<td>%u</td><td>%u</td><td style='color:%s;font-weight:bold'>%s</td></tr>",
-			e->caid, e->sid, e->cwcount, e->nokcount, nokpct, latavg, e->lat_max, col, st);
+			getchname(e->caid, 0, e->sid), e->caid, e->sid, e->cwcount, e->nokcount, nokpct, latavg, e->lat_max, col, st);
 		tcp_writestr(&tcpbuf, sock, line);
 	}
 	tcp_writestr(&tcpbuf, sock, "</tbody></table></div></body></html>");
