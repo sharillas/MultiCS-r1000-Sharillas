@@ -1,5 +1,7 @@
 # MultiCS r1000 v1.80.0 - by Sharillas
 
+![C](https://img.shields.io/badge/C-00599C?style=flat&logo=c&logoColor=white) ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![Shell](https://img.shields.io/badge/Shell-4EAA25?style=flat&logo=gnubash&logoColor=white) ![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?style=flat&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black) ![CSS](https://img.shields.io/badge/CSS-1572B6?style=flat&logo=css3&logoColor=white)
+
 Cardserver proxy (partilha de cards/CWs) baseado no trabalho do evileyes, reconstruído e muito expandido: GUI web moderna, Softcam BISS/CW, proteções contra CWs falsas (SKIPCWC, CWC, NAGRA protection, anti-fake XOR 0xF0, nano e0), Health scoring, Fallback cross-protocol, Timing budget, BUILD LITE, **DEDUP de ECMs**, login guard anti brute-force, NOK cache, validação de uploads sem crash, **SILENT NOK adiado** (v1.24), e o pacote anti-“cartões marcados” (v1.28): **ECM FILTER rule engine**, **DCW FILTER CWPK** com modo AUTO, **FAILBAN**, **ANTICASCADE**, **ECMRATELIMIT** e **DCW CAK7** (Sky DE 098D / MEO / NOS).
 
 Mais recente: **DCW PROBE** (sondas de integridade dos readers — um card real não responde a uma ECM lixo nem muda a CW para a mesma ECM), **DCW AGREE** por grupo de backend (dois fronts do mesmo gerador deixam de contar como consenso), **filtro CAID/SID por cliente** (`onlycaid`/`ignore` — anti troca de CW quando um canal vem em 2 CA systems) e **SERVER FASTEST** (o load-balance prefere genericamente as fontes mais rápidas, por escalão de tempo de resposta).
@@ -13,6 +15,27 @@ Mais recente: **DCW PROBE** (sondas de integridade dos readers — um card real 
 | Light mode | Dark mode |
 |---|---|
 | ![Dashboard Light](screenshot/dashboard-light.png) | ![Dashboard Dark](screenshot/dashboard-dark.png) |
+
+## Outras páginas (dark mode)
+
+| | |
+|---|---|
+| **Servers** | **Channel Health** |
+| ![Servers](screenshot/servers.png) | ![Channel Health](screenshot/chanhealth.png) |
+| **Clients - CCcam** | **Clients - Newcamd** |
+| ![Clients - CCcam](screenshot/cccam.png) | ![Clients - Newcamd](screenshot/newcamd.png) |
+| **Clients - MGcamd** | **Clients - cs378x** |
+| ![Clients - MGcamd](screenshot/mgcamd.png) | ![Clients - cs378x](screenshot/cs378x.png) |
+| **Clients - camd35** | **Cache** |
+| ![Clients - camd35](screenshot/camd35.png) | ![Cache](screenshot/cache.png) |
+| **CacheEX** | **Profiles** |
+| ![CacheEX](screenshot/cacheex.png) | ![Profiles](screenshot/profiles.png) |
+| **Profile (detalhe)** | **Monitoring** |
+| ![Profile (detalhe)](screenshot/profile.png) | ![Monitoring](screenshot/monitoring.png) |
+| **Settings** |  |
+| ![Settings](screenshot/settings.png) |  |
+
+> As capturas são de uma instância de demonstração: os readers, os clientes e as contas são fictícios e os endereços IP estão mascarados.
 
 ---
 
