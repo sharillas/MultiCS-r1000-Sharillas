@@ -4075,6 +4075,14 @@ void getservercells(struct server_data *srv, char cell[16][2048] )
 		while (card) { ncards++; card = card->next; }
 		if (srv->connection.status>0) sprintf( cell[10], "%d", ncards );
 		else strcpy( cell[10], "--");
+		// v1.80.0 SERVER STANDBY: estado visivel na coluna dos cards
+		if (srv->connection.status>0) {
+			int npaused = noans_count(&srv->sb, ticks);
+			if ( srv->sb.sleeping && ((int32_t)(ticks - srv->sb.until) < 0) )
+				sprintf( cell[11], "<div style='font-size:12px;'><span class='caidorange'>Standby %ds</span> (no ecm answer)</div>", (int)((srv->sb.until - ticks)/1000)+1 );
+			if (npaused)
+				sprintf( cell[11]+strlen(cell[11]), "<div class='muted' style='font-size:11px;'>%d channel%s paused on this reader</div>", npaused, npaused>1?"s":"" );
+		}
 		card = srv->card;
 		while (card) {
 			char line[2300] = "";
@@ -7723,6 +7731,7 @@ void http_send_profile(int sock, http_request *req)
 	snprintf( http_buf, sizeof(http_buf),"<tr><td>SERVER MAX</td><td>%d</td></tr>", cs->option.server.max); tcp_write(&tcpbuf, sock, http_buf, strlen(http_buf) );
 	snprintf( http_buf, sizeof(http_buf),"<tr><td>SERVER INTERVAL</td><td>%dms</td></tr>", cs->option.server.interval); tcp_write(&tcpbuf, sock, http_buf, strlen(http_buf) );
 	snprintf( http_buf, sizeof(http_buf),"<tr><td>SERVER TIMEOUT</td><td>%dms</td></tr>", cs->option.server.timeout); tcp_write(&tcpbuf, sock, http_buf, strlen(http_buf) );
+	snprintf( http_buf, sizeof(http_buf),"<tr><td>SERVER STANDBY</td><td>%ds (retry %dmin, maxfails %d)</td></tr>", cs->option.server.standby, cs->option.server.standbyretry, cs->option.server.standbymax); tcp_write(&tcpbuf, sock, http_buf, strlen(http_buf) );
 //	sprintf( http_buf,"<tr><td>SERVER TIMEPERECM:</td><td>%d</td></tr>", cs->option.server.timeperecm); tcp_write(&tcpbuf, sock, http_buf, strlen(http_buf) );
 	snprintf( http_buf, sizeof(http_buf),"<tr><td>SERVER VALIDECMTIME</td><td>%dms</td></tr>", cs->option.server.validecmtime); tcp_write(&tcpbuf, sock, http_buf, strlen(http_buf) );
 	snprintf( http_buf, sizeof(http_buf),"<tr><td>SERVER FIRST</td><td>%d</td></tr>", cs->option.server.first); tcp_write(&tcpbuf, sock, http_buf, strlen(http_buf) );

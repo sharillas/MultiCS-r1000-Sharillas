@@ -84,6 +84,7 @@ void disconnect_srv(struct server_data *srv)
 	// update server data
 	srv->busy = 0;
 	srv->probe_active = 0; // v1.71 DCW PROBE: sonda em voo perde-se com a ligacao
+	standby_reset(&srv->sb); // v1.80.0: sem ligacao nao ha standby (a pausa por canal mantem-se)
 	srv->host->checkiptime = 15; // maybe ip changed
 	memset( &srv->keepalive, 0, sizeof(srv->keepalive) );
 	// Debug

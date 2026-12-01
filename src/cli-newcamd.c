@@ -242,19 +242,24 @@ void cs_srv_recvmsg(struct server_data *srv)
 			case 0x81:
 				srv->lastdcwtime = ticks;
 				if (!srv->busy) {
-					mlogf(LOGWARNING,getdbgflag(DBG_SERVER,0,srv->id)," [!] dcw error from server (%s:%d), unknown ecm request\n",srv->host->name,srv->port);
+					if (srv->sb.sleeping) { // v1.80.0 SERVER STANDBY: resposta atrasada -> o reader esta vivo, acorda
+						standby_reply(&srv->sb);
+						mlogf(LOGINFO,getdbgflag(DBG_SERVER,0,srv->id)," <~ late answer from server (%s:%d) discarded, reader acordado\n",srv->host->name,srv->port);
+						pipe_cmd( prg.pipe.ecm[1], PIPE_SRV_AVAILABLE );
+					}
+					else mlogf(LOGWARNING,getdbgflag(DBG_SERVER,0,srv->id)," [!] dcw error from server (%s:%d), unknown ecm request\n",srv->host->name,srv->port);
+					break;
+				}
+				// v1.80.0 SERVER STANDBY: como o reader ja nao e' desligado no timeout, pode chegar a resposta
+				// atrasada de um pedido antigo. O newcamd identifica cada resposta (message-id): essa e' ignorada
+				// e o pedido actual continua a espera da sua propria resposta.
+				if (srvcd.msgid!=srv->ecm.msgid) {
+					mlogf(LOGWARNING,getdbgflag(DBG_SERVER,0,srv->id)," [!] late answer from server (%s:%d) ignored (message-id %d, expected %d)\n",srv->host->name,srv->port, srvcd.msgid, srv->ecm.msgid);
 					break;
 				}
 				srv->busy = 0;
+				standby_reply(&srv->sb); // v1.80.0: o reader respondeu
 				pipe_cmd( prg.pipe.ecm[1], PIPE_SRV_AVAILABLE );
-				//
-				if (srvcd.msgid!=srv->ecm.msgid) {
-					mlogf(LOGWARNING,getdbgflag(DBG_SERVER,0,srv->id)," [!] dcw error from server (%s:%d), wrong message-id!!!\n",srv->host->name,srv->port);
-					pthread_mutex_lock(&prg.lockecm); //###
-					if (srv->ecm.request) ecm_setsrvflag(srv->ecm.request, srv->id, ECM_SRV_REPLY_FAIL);
-					pthread_mutex_unlock(&prg.lockecm); //###
-					break;
-				}
 				//
 				pthread_mutex_lock(&prg.lockecm); //###
 				//
@@ -324,6 +329,7 @@ void cs_srv_recvmsg(struct server_data *srv)
 						srv_cstatadd( srv, cs->id, 1 , srv->lastecmoktime);
 					}
 #endif
+					noans_clear(&srv->sb, ecm->caid, ecm->provid, ecm->sid); // v1.80.0: tem o canal
 					probe_after_good( srv, ecm, buf+3 ); // v1.71 DCW PROBE (reader livre: sonda de integridade)
 					pthread_mutex_unlock(&prg.lockecm); //###
 				}

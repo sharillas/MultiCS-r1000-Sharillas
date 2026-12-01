@@ -257,6 +257,9 @@ void init_cardserver(struct cardserver_data *cs)
 	cs->option.server.timeout = 2000; // timeout for resending ecm to cs
 	cs->option.server.timeperecm = 0; // min time to do a request
 	cs->option.server.validecmtime = 0; // cardserver max ecm reply time
+	cs->option.server.standby = 30;      // v1.80.0 SERVER STANDBY: 30 s em standby (0 = desligar como antes)
+	cs->option.server.standbyretry = 10; // v1.80.0: canal sem resposta fica 10 min em pausa nesse reader
+	cs->option.server.standbymax = 5;    // v1.80.0: 5 timeouts seguidos sem resposta -> religar
 	cs->option.server.fastest = 0; // v1.70.25 SERVER FASTEST: 0 = off (round-robin classico)
 	//cs->option.retry.cccam = 0; // Max number of retries for CCcam servers
 
@@ -2249,6 +2252,30 @@ sid accept:
 					defaultcs.option.server.ask = atoi(str);
 					if (defaultcs.option.server.ask<0) defaultcs.option.server.ask=0;
 					else if (defaultcs.option.server.ask>8) defaultcs.option.server.ask=8;
+				}
+				// v1.80.0 SERVER STANDBY: <seg> | SERVER STANDBY RETRY: <min> | SERVER STANDBY MAXFAILS: <n>
+				else if (!strcmp(str,"STANDBY")) {
+					int *sbopt = &(&defaultcs)->option.server.standby; int sbmax = 600;
+					parse_spaces();
+					if ((*iparser!=':')&&(*iparser!='=')) {
+						parse_name(str);
+						uppercase(str);
+						if (!strcmp(str,"RETRY")) { sbopt = &(&defaultcs)->option.server.standbyretry; sbmax = 60; }
+						else if (!strcmp(str,"MAXFAILS")) { sbopt = &(&defaultcs)->option.server.standbymax; sbmax = 100; }
+						else {
+							mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(%d,%d): SERVER STANDBY: RETRY or MAXFAILS expected\n",file->nbline,iparser-currentline);
+							continue;
+						}
+						parse_spaces();
+					}
+					if ((*iparser!=':')&&(*iparser!='=')) {
+						mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
+						continue;
+					} else iparser++;
+					parse_int(str);
+					*sbopt = atoi(str);
+					if (*sbopt<0) *sbopt = 0;
+					else if (*sbopt>sbmax) *sbopt = sbmax;
 				}
 				// v1.70.25 SERVER FASTEST: escalao (ms) p/ preferir fontes mais rapidas (0=off)
 				else if (!strcmp(str,"FASTEST")) {
@@ -4553,6 +4580,30 @@ link_mgcamd_user:
 				cardserver->option.server.ask = atoi(str);
 				if (cardserver->option.server.ask<0) cardserver->option.server.ask=0;
 				else if (cardserver->option.server.ask>8) cardserver->option.server.ask=8;
+			}
+			// v1.80.0 SERVER STANDBY: <seg> | SERVER STANDBY RETRY: <min> | SERVER STANDBY MAXFAILS: <n>
+			else if (!strcmp(str,"STANDBY")) {
+				int *sbopt = &cardserver->option.server.standby; int sbmax = 600;
+				parse_spaces();
+				if ((*iparser!=':')&&(*iparser!='=')) {
+					parse_name(str);
+					uppercase(str);
+					if (!strcmp(str,"RETRY")) { sbopt = &cardserver->option.server.standbyretry; sbmax = 60; }
+					else if (!strcmp(str,"MAXFAILS")) { sbopt = &cardserver->option.server.standbymax; sbmax = 100; }
+					else {
+						mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(%d,%d): SERVER STANDBY: RETRY or MAXFAILS expected\n",file->nbline,iparser-currentline);
+						continue;
+					}
+					parse_spaces();
+				}
+				if ((*iparser!=':')&&(*iparser!='=')) {
+					mlogf(LOGERROR,getdbgflag(DBG_CONFIG,0,0)," config(,%d): ':' expected\n",iparser-currentline);
+					continue;
+				} else iparser++;
+				parse_int(str);
+				*sbopt = atoi(str);
+				if (*sbopt<0) *sbopt = 0;
+				else if (*sbopt>sbmax) *sbopt = sbmax;
 			}
 			// v1.70.25 SERVER FASTEST: escalao (ms) p/ preferir fontes mais rapidas (0=off)
 			else if (!strcmp(str,"FASTEST")) {

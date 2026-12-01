@@ -597,7 +597,7 @@ int srvtab_arrange(struct cardserver_data *cs, ECM_DATA *ecm, int bestone )
 		if ( (cs->option.dcw.probe==2) && srv->probe_fake && (srv->probe_fake_caid==ecm->caid) ) {
 			// continua a sondar de tempos a tempos (se passar a recusar o lixo volta a ser usado)
 			if ( srv->busy && srv->probe_active && ((srv->probe_time+PROBE_TIMEOUT)<ticks) ) probe_timeout(srv);
-			else if ( !srv->busy && !srv->probe_active && (srv->handle>0) && ((int32_t)(ticks-srv->probe_next)>=0) ) probe_retest(srv, cs, ecm);
+			else if ( !srv->busy && !srv->probe_active && (srv->handle>0) && ((int32_t)(ticks-srv->probe_next)>=0) && !standby_sleeping(&srv->sb, ticks) ) probe_retest(srv, cs, ecm);
 			srv = srv->next; continue;
 		}
 		if ( !IS_DISABLED(srv->flags)&&(srv->connection.status>0) )
@@ -635,10 +635,40 @@ int srvtab_arrange(struct cardserver_data *cs, ECM_DATA *ecm, int bestone )
 					if ( srv->busy && srv->probe_active && ((srv->probe_time+PROBE_TIMEOUT)<ticks) ) probe_timeout(srv);
 					// Check for ECM TIMEOUT
 					if ( (srv->busy)&&((srv->lastecmtime+9000)<ticks) ) { // timeout
-						mlogf(LOGWARNING,getdbgflag(DBG_SERVER,0,srv->id)," ??? server (%s:%d) doesnt send ecm answer\n", srv->host->name,srv->port);
+						// v1.80.0 SERVER STANDBY: em vez de desligar (cada religacao e' um login no reader),
+						// o reader fica em standby com a ligacao aberta e o canal fica em pausa nesse reader.
+						ECM_DATA *tecm = srv->ecm.request;
+						int tvalid = ( tecm && (tecm->hash==srv->ecm.hash) && !srv->probe_active );
+						int keep = 0;
 						srv->ecmtimeout++;
-						srv->busy = 0;
-						disconnect_srv(srv);
+						if ( (srv->type==TYPE_CCCAM) || (srv->type==TYPE_NEWCAMD) ) {
+							if (tvalid) noans_mark(&srv->sb, tecm->caid, tecm->provid, tecm->sid, ticks, (uint32_t)cs->option.server.standbyretry*60000);
+							keep = standby_enter(&srv->sb, ticks, (uint32_t)cs->option.server.standby*1000, cs->option.server.standbymax);
+						}
+						if (keep) {
+							if (tvalid) {
+								mlogf(LOGWARNING,getdbgflag(DBG_SERVER,0,srv->id)," ??? server (%s:%d) doesnt send ecm answer ch %04x:%06x:%04x -> standby %ds (ligacao mantida)\n",
+									srv->host->name,srv->port, tecm->caid,tecm->provid,tecm->sid, cs->option.server.standby);
+								ecm_setsrvflag(tecm, srv->id, ECM_SRV_EXCLUDE); // o pedido segue para as outras fontes
+							}
+							else mlogf(LOGWARNING,getdbgflag(DBG_SERVER,0,srv->id)," ??? server (%s:%d) doesnt send ecm answer -> standby %ds (ligacao mantida)\n",
+								srv->host->name,srv->port, cs->option.server.standby);
+							// CCcam: a resposta nao traz identificacao do pedido; se ainda chegar e' lida e deitada fora (cli-cccam.c)
+							if (srv->type==TYPE_CCCAM) standby_setlate(&srv->sb, srv->busycardid);
+							srv->probe_active = 0;
+							srv->busy = 0;
+						}
+						else {
+							mlogf(LOGWARNING,getdbgflag(DBG_SERVER,0,srv->id)," ??? server (%s:%d) doesnt send ecm answer\n", srv->host->name,srv->port);
+							srv->busy = 0;
+							disconnect_srv(srv);
+						}
+					}
+					else if ( standby_sleeping(&srv->sb, ticks) ) {
+						// v1.80.0: reader em standby - nao recebe pedidos ate' acordar
+					}
+					else if ( noans_check(&srv->sb, ecm->caid, ecm->provid, ecm->sid, ticks) ) {
+						// v1.80.0: este canal ficou sem resposta neste reader - em pausa; volta a ser pedido quando a pausa acabar
 					}
 					else {
 						// Check for newcamd server sids

@@ -1,4 +1,5 @@
 #include "ipdata.h"
+#include "standby.h" // v1.80.0 SERVER STANDBY
 
 #if defined(CAMD35_SRV) || defined(CS378X_SRV) || defined(CAMD35_CLI) || defined(CS378X_CLI)
 #include "aes.h"
@@ -572,6 +573,9 @@ struct cardserver_data
 			uint32_t timeperecm;  // min time to senddo a request
 			uint32_t validecmtime;  // max server ecm reply time
 			uint32_t threshold; // Threshold of cs number to decode ecm
+			int standby;        // v1.80.0 SERVER STANDBY: segundos em standby depois de um ECM sem resposta (0 = desligar, classico)
+			int standbyretry;   // v1.80.0 SERVER STANDBY RETRY: minutos de pausa do canal nesse reader (dobra a cada falha; 0 = sem pausa)
+			int standbymax;     // v1.80.0 SERVER STANDBY MAXFAILS: timeouts seguidos sem resposta que obrigam a religar (0 = nunca)
 			uint32_t fastest;   // v1.70.25 SERVER FASTEST: escalao (ms) p/ ordenar fontes por velocidade (0=off, round-robin classico)
 		} server;
 		// Server Retry
@@ -691,6 +695,7 @@ struct PACK server_data
 	uint8_t hop;
 	// Nao aplicar a protecao anti-loop (cliente e reader no mesmo IP externo)
 	uint8_t nocheck;
+	struct srv_standby_data sb; // v1.80.0 SERVER STANDBY: reader sem resposta fica em standby em vez de ser desligado
 	// v1.70.18: nao rejeitar CWs deste reader por checksum invalido (so' null/bad/fake continuam rejeitadas)
 	uint8_t nochecksum;
 	// v1.48: reescrever o provid para 0 nos pedidos a este reader

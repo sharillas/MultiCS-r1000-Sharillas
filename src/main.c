@@ -466,6 +466,7 @@ void forward_cs378x(ECM_DATA *ecm);
 
 #include "clustredcache.c"
 
+#include "standby.c" // v1.80.0 SERVER STANDBY
 #include "cli-common.c"
 #include "cli-newcamd.c"
 #include "probe.c" // v1.71 DCW PROBE: sondas de integridade dos readers

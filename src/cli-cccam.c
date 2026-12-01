@@ -83,7 +83,23 @@ void cc_srv_recvmsg(struct server_data *srv)
 
 			case CC_MSG_ECM_REQUEST: // Get CW
 				if (!srv->busy) {
-					mlogf(LOGINFO,getdbgflag(DBG_SERVER, 0, srv->id), " [!] dcw error from server (%s:%d), unknown ecm request\n",srv->host->name,srv->port);
+					// v1.80.0 SERVER STANDBY: CW sem pedido pendente (resposta atrasada a um pedido que expirou).
+					// Em CCcam cada CW recebido entra na cifra da ligacao ("additional crypto step"): tem de ser
+					// sempre processado com o card do pedido a que responde, senao a ligacao dessincroniza.
+					uint32_t lcard = srv->busycardid;
+					int late = standby_late(&srv->sb, &lcard);
+#ifdef CACHEEX
+					if (!srv->cacheex_mode)
+#endif
+					{
+						cc_crypt_cw( cfg.nodeid, lcard, &buf[4]);
+						cc_decrypt(&srv->recvblock, buf+4, len-4);
+					}
+					if (late) {
+						mlogf(LOGINFO,getdbgflag(DBG_SERVER, 0, srv->id), " <~ late cw from CCcam server (%s:%d) discarded, reader acordado\n",srv->host->name,srv->port);
+						pipe_cmd( prg.pipe.ecm[1], PIPE_SRV_AVAILABLE );
+					}
+					else mlogf(LOGINFO,getdbgflag(DBG_SERVER, 0, srv->id), " [!] dcw error from server (%s:%d), unknown ecm request\n",srv->host->name,srv->port);
 					break;
 				}
 #ifdef CACHEEX
@@ -98,6 +114,7 @@ void cc_srv_recvmsg(struct server_data *srv)
 				cc_decrypt(&srv->recvblock, buf+4, len-4); // additional crypto step				
 
 				srv->busy = 0;
+				standby_reply(&srv->sb); // v1.80.0: o reader respondeu
 				pipe_cmd( prg.pipe.ecm[1], PIPE_SRV_AVAILABLE );
 
 				srv->lastdcwtime = ticks;
@@ -158,6 +175,7 @@ void cc_srv_recvmsg(struct server_data *srv)
 				srv->lastecmoktime = ticks-srv->lastecmtime;
 				srv->ecmoktime += srv->lastecmoktime;
 				srv->ecmok++;
+				noans_clear(&srv->sb, ecm->caid, ecm->provid, ecm->sid); // v1.80.0: tem o canal
 
 				ecm_setsrvflagdcw(srv->ecm.request, srv->id, ECM_SRV_REPLY_GOOD,dcw);
 #ifdef SID_FILTER
@@ -198,7 +216,8 @@ void cc_srv_recvmsg(struct server_data *srv)
 
 			case CC_MSG_ECM_NOK1: // EAGAIN, Retry
 /*
-				if (!srv->busy) break;
+				if (!srv->busy) { standby_late(&srv->sb, NULL); break; } // v1.80.0
+				standby_reply(&srv->sb); // v1.80.0: o reader respondeu
 				ecm = srv->busyecm;
 				mlogf(LOGINFO,getdbgflag(DBG_SERVER, 0, srv->id), " <| decode1 failed from CCcam server (%s:%d) ch %04x:%06x:%04x (%dms)\n", srv->host->name,srv->port, ecm->caid,ecm->provid,ecm->sid, ticks-srv->lastecmtime);
 
@@ -221,9 +240,15 @@ void cc_srv_recvmsg(struct server_data *srv)
 */
 			case CC_MSG_ECM_NOK2: // ecm decode failed
 				if (!srv->busy) {
-					mlogf(LOGINFO,getdbgflag(DBG_SERVER, 0, srv->id), " [!] dcw error from server (%s:%d), unknown ecm request\n",srv->host->name,srv->port);
+					// v1.80.0 SERVER STANDBY: recusa atrasada do pedido que expirou -> o reader esta vivo, acorda
+					if ( standby_late(&srv->sb, NULL) ) {
+						mlogf(LOGINFO,getdbgflag(DBG_SERVER, 0, srv->id), " <~ late decode failed from CCcam server (%s:%d), reader acordado\n",srv->host->name,srv->port);
+						pipe_cmd( prg.pipe.ecm[1], PIPE_SRV_AVAILABLE );
+					}
+					else mlogf(LOGINFO,getdbgflag(DBG_SERVER, 0, srv->id), " [!] dcw error from server (%s:%d), unknown ecm request\n",srv->host->name,srv->port);
 					break;
 				}
+				standby_reply(&srv->sb); // v1.80.0: o reader respondeu
 #ifdef CACHEEX
 				if (srv->cacheex_mode) {
 					mlogf(LOGINFO,getdbgflag(DBG_SERVER, 0, srv->id), " [!] dcw error from cacheex server (%s:%d)\n",srv->host->name,srv->port);
