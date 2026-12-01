@@ -1,10 +1,10 @@
-# MultiCS r1000 v1.70.28 - by Sharillas
+# MultiCS r1000 v1.80.0 - by Sharillas
 
 Cardserver proxy (partilha de cards/CWs) baseado no trabalho do evileyes, reconstruído e muito expandido: GUI web moderna, Softcam BISS/CW, proteções contra CWs falsas (SKIPCWC, CWC, NAGRA protection, anti-fake XOR 0xF0, nano e0), Health scoring, Fallback cross-protocol, Timing budget, BUILD LITE, **DEDUP de ECMs**, login guard anti brute-force, NOK cache, validação de uploads sem crash, **SILENT NOK adiado** (v1.24), e o pacote anti-“cartões marcados” (v1.28): **ECM FILTER rule engine**, **DCW FILTER CWPK** com modo AUTO, **FAILBAN**, **ANTICASCADE**, **ECMRATELIMIT** e **DCW CAK7** (Sky DE 098D / MEO / NOS).
 
 Mais recente: **DCW PROBE** (sondas de integridade dos readers — um card real não responde a uma ECM lixo nem muda a CW para a mesma ECM), **DCW AGREE** por grupo de backend (dois fronts do mesmo gerador deixam de contar como consenso), **filtro CAID/SID por cliente** (`onlycaid`/`ignore` — anti troca de CW quando um canal vem em 2 CA systems) e **SERVER FASTEST** (o load-balance prefere genericamente as fontes mais rápidas, por escalão de tempo de resposta).
 
-> **Versão:** v1.70.28 | **Licença:** Sharillas@2026
+> **Versão:** v1.80.0 | **Licença:** Sharillas@2026
 
 ---
 
@@ -23,13 +23,13 @@ Os binários são **estáticos musl** — correm em Debian, Ubuntu, CentOS, Rock
 **Sem git** (binário + configs da release):
 
 ```bash
-# 1. descarrega o binário e o pack de configs da release (v1.70.28)
-wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.70.28/multics.x64
-wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.70.28/multics-r1000-v1.70.28-configs.zip
+# 1. descarrega o binário e o pack de configs da release (v1.80.0)
+wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.80.0/multics.x64
+wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.80.0/multics-r1000-v1.80.0-configs.zip
 # 2. instala o binário e as configs (o serviço systemd está descrito nas notas da release)
 sudo mkdir -p /opt/multics /var/etc
 sudo install -m 755 multics.x64 /opt/multics/multics.x64
-unzip multics-r1000-v1.70.28-configs.zip -d /tmp/mcs-configs
+unzip multics-r1000-v1.80.0-configs.zip -d /tmp/mcs-configs
 sudo cp /tmp/mcs-configs/configs/* /var/etc/
 ```
 
@@ -116,7 +116,13 @@ Fluxo mínimo para funcionar:
 
 ---
 
-## Features desta build (v1.70.28)
+## Features desta build (v1.80.0)
+
+### Novo na v1.80.0 — SERVER STANDBY
+- **Reader sem resposta deixa de ser desligado**: um reader CCcam ou newcamd que fica 9 s sem responder a um ECM ficava desligado e voltava a ligar — cada religação é um login novo no reader. Agora fica ligado, em **standby**, durante `SERVER STANDBY` segundos (30 por omissão); o pedido segue para as outras fontes.
+- **Pausa por canal**: o canal que ficou sem resposta fica em pausa nesse reader durante `SERVER STANDBY RETRY` minutos (10 por omissão) e depois volta a ser pedido uma vez; se falhar de novo a pausa dobra, até 60 minutos. Uma CW boa limpa o histórico.
+- **Resposta atrasada**: se o reader responder durante o standby, a resposta é lida e deitada fora e o reader acorda logo. **Rede de segurança**: `SERVER STANDBY MAXFAILS` timeouts seguidos sem resposta (5 por omissão) = ligação morta, religar.
+- `SERVER STANDBY: 0` repõe o comportamento antigo. A página Servers mostra `Standby Ns` e os canais em pausa. Detalhe e limite conhecido (CCcam) no `CHANGELOG.md`.
 
 ### Novo na v1.70.20 – v1.70.28 — integridade de readers e velocidade
 - **DCW PROBE** (v1.70.20): sondas de integridade dos readers newcamd e CCcam — um card real não responde com CW a uma ECM lixo e devolve sempre a mesma CW para a mesma ECM. `LOG` só regista; `YES` exclui o reader que responde ao lixo. Coluna *Probe* no Monitoring.
