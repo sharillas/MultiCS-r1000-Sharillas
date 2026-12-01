@@ -2,9 +2,27 @@
 
 ![C](https://img.shields.io/badge/C-00599C?style=flat&logo=c&logoColor=white) ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![Shell](https://img.shields.io/badge/Shell-4EAA25?style=flat&logo=gnubash&logoColor=white) ![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?style=flat&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black) ![CSS](https://img.shields.io/badge/CSS-1572B6?style=flat&logo=css3&logoColor=white)
 
-Cardserver proxy (partilha de cards/CWs) baseado no trabalho do evileyes, reconstruído e muito expandido: GUI web moderna, Softcam BISS/CW, proteções contra CWs falsas (SKIPCWC, CWC, NAGRA protection, anti-fake XOR 0xF0, nano e0), Health scoring, Fallback cross-protocol, Timing budget, BUILD LITE, **DEDUP de ECMs**, login guard anti brute-force, NOK cache, validação de uploads sem crash, **SILENT NOK adiado** (v1.24), e o pacote anti-“cartões marcados” (v1.28): **ECM FILTER rule engine**, **DCW FILTER CWPK** com modo AUTO, **FAILBAN**, **ANTICASCADE**, **ECMRATELIMIT** e **DCW CAK7** (Sky DE 098D / MEO / NOS).
-
-Mais recente: **DCW PROBE** (sondas de integridade dos readers — um card real não responde a uma ECM lixo nem muda a CW para a mesma ECM), **DCW AGREE** por grupo de backend (dois fronts do mesmo gerador deixam de contar como consenso), **filtro CAID/SID por cliente** (`onlycaid`/`ignore` — anti troca de CW quando um canal vem em 2 CA systems) e **SERVER FASTEST** (o load-balance prefere genericamente as fontes mais rápidas, por escalão de tempo de resposta).
+Multics | Cardserver proxy | reconstruído | Melhorias implementadas | Atualizado ao novo Mecanismo Crypto Nagra3 (em constante desenvolvimento): 
+GUI web moderna, 
+Softcam BISS/CW, 
+Proteções contra CWs falsas (SKIPCWC, CWC, NAGRA protection, anti-fake XOR 0xF0, nano e0), 
+Health scoring, Fallback cross-protocol, 
+Timing budget, BUILD LITE, **DEDUP de ECMs**, 
+Login guard anti brute-force, 
+NOK cache, 
+Validação de uploads sem crash, 
+Pacote anti-“cartões marcados”: 
+**ECM FILTER rule engine**, 
+**DCW FILTER CWPK** com modo AUTO, 
+**FAILBAN**, 
+**ANTICASCADE**, 
+**ECMRATELIMIT**
+**SILENT NOK adiado** (2.5s): falhas respondem antes do timeout da box — elimina reconexões e storms de retries (CCcam/Newcamd/Camd35/cs378x/Mgcamd)
+**DCW CAK7** ( MEO / NOS).
+**DCW PROBE** (sondas de integridade dos readers — um card real não responde a uma ECM lixo nem muda a CW para a mesma ECM), 
+**DCW AGREE** por grupo de backend (dois fronts do mesmo gerador deixam de contar como consenso), 
+**filtro CAID/SID por cliente** (`onlycaid`/`ignore` — anti troca de CW quando um canal vem em 2 CA systems)
+**SERVER FASTEST** (o load-balance prefere genericamente as fontes mais rápidas, por escalão de tempo de resposta).
 
 > **Versão:** v1.80.0 | **Licença:** Sharillas@2026
 
@@ -39,7 +57,7 @@ Mais recente: **DCW PROBE** (sondas de integridade dos readers — um card real 
 
 ---
 
-## Instalação (qualquer VPS Linux x86/x64)
+## Instalação (em qualquer VPS Linux x86/x64)
 
 Os binários são **estáticos musl** — correm em Debian, Ubuntu, CentOS, Rocky, Alma, Arch, Alpine… sem dependências.
 
