@@ -23,6 +23,18 @@ int verdict_report(uint16_t caid, uint32_t provid, uint16_t sid, uint8_t *cw, in
 #include <poll.h>
 #include <sys/prctl.h>
 #include <poll.h>
+#include <sys/stat.h>
+
+// fix v1.80.1: a GUI grava os .cfg em "<ficheiro>.tmp" + rename(). O ficheiro novo ficava root:root 644 e
+// tirava o acesso a quem editava o original (ex.: o CRMpanel, que corre como utilizador proprio e
+// escreve por grupo -> "EACCES: permission denied"). Copia dono, grupo e permissoes do original.
+static void cfg_keep_perms(const char *orig, const char *tmp)
+{
+	struct stat st;
+	if (stat(orig, &st)!=0) return; // original ainda nao existe: fica como esta
+	if (chown(tmp, st.st_uid, st.st_gid)!=0) { /* sem privilegios: ignora */ }
+	chmod(tmp, st.st_mode & 07777);
+}
 
 #include "debug.h"
 #include "convert.h"
@@ -10748,6 +10760,7 @@ static int config_comment_lines(const char *fname, const int *lines, int nlines)
 	}
 	fclose(in);
 	fclose(out);
+	cfg_keep_perms(fname, tmpf);
 	rename(tmpf, fname);
 	return 0;
 }
@@ -10965,6 +10978,7 @@ void http_send_configurations(int sock, http_request *req)
 										if (fd) {
 											fwrite( pdata, 1, end-pdata, fd );
 											fclose(fd);
+											cfg_keep_perms( fname, tmpsave );
 											char backup[600];
 											sprintf( backup, "%s.bak-%ld", fname, (long)time(NULL) );
 											if (rename( fname, backup )) { unlink(tmpsave); sprintf( http_buf, "<center><h3><span class='failed'>ERROR: no permission on '%s'</span></h3><p>Run the build as root or grant permissions:<br>chmod 666 \"%s\"</p></center>", fname, fname); http_send_text(sock, http_buf); return; }
@@ -11111,6 +11125,7 @@ void http_send_configurations(int sock, http_request *req)
 											fwrite( pdata+k,1,1,cfgfd);
 										}
 										fclose(cfgfd);
+										cfg_keep_perms( fname, tmpsave );
 										if (!rename( tmpsave, fname )) {
 											sprintf( http_buf, "<script type=\"text/JavaScript\"><!--\nsetTimeout(\"location.href = '/configurations?file=%d';\",3000);\n--></script>\n<h3><center>file '%s' is Successfully Saved</center></h3>", index, fname);
 											tcp_write(&tcpbuf, sock, http_buf, strlen(http_buf) );

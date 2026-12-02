@@ -122,11 +122,16 @@ void connect_server(struct server_data *srv)
 			if ( ( (srv->host->ip)||(srv->host->clip) ) && !isblockedip(srv->host->ip) ) {
 			if ( !srv->connection.status ) {
 				if ( (srv->connection.time+srv->connection.delay) < ticks ) {
+					// fix v1.80.1: marcar "a ligar" ja', antes da thread arrancar, para o reload
+					// nao libertar o server na janela entre create_thread e a thread correr
+					srv->connection.status = -1;
+					int ok;
 #ifdef CAMD35_CLI
-					if (srv->type==TYPE_CAMD35) create_thread(&srv_tid, (threadfn)camd35_connect_srv_th, srv);
+					if (srv->type==TYPE_CAMD35) ok = create_thread(&srv_tid, (threadfn)camd35_connect_srv_th, srv);
 					else
 #endif
-					create_thread(&srv_tid, (threadfn)cs_connect_srv_th, srv); // Lock server
+					ok = create_thread(&srv_tid, (threadfn)cs_connect_srv_th, srv); // Lock server
+					if (!ok) srv->connection.status = 0;
 				}
 			}
 			}
@@ -157,6 +162,7 @@ void *connect_servers(void *param)
 		connect_server(cfg.cacheexserver);
 
 		pthread_mutex_unlock(&prg.locksrvth);
+		reap_zombie_servers();
 		sleep(3);
 	}
 	return NULL;

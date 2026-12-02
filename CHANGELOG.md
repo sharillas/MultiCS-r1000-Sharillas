@@ -1,3 +1,10 @@
+## v1.80.1 (2026-12-02) - Fix: crash ao editar servers + a GUI deixa de mudar dono/permissoes dos .cfg
+- **Crash (SIGSEGV na thread "Server Conn")**: ao editar/adicionar linhas de servers (CRMpanel ou GUI) o MultiCS caia (3 quedas em 25 min). Causa: `cs_connect_srv_th` faz um `connect()` bloqueante e depois escreve em `srv->error`/`srv->statmsg`; se entretanto o reload da config removia esse server (host/porta/user mudou), o `remove_servers` fazia `free()` e a thread escrevia em memoria libertada. Tambem havia uma corrida entre o reload e `connect_servers`, que percorre `cfg.server` com `prg.locksrvth` sem o reload o tomar.
+  - `remove_servers` ja' nao liberta servers que estao a ligar (`status == -1`): ficam numa lista e `connect_servers` liberta-os (`reap_zombie_servers`) quando a thread de ligacao acaba;
+  - `connect_server` marca o server como "a ligar" antes de lancar a thread (antes havia uma janela entre `create_thread` e a thread correr);
+  - `reread_config` toma `prg.locksrvth` enquanto atualiza as listas `server`/`cacheexserver`.
+- **Permissoes dos .cfg**: a GUI gravava os ficheiros em `<ficheiro>.tmp` + `rename()`, e o ficheiro novo ficava `root:root 644`. Quem editava o original por grupo (o CRMpanel, que corre como utilizador proprio) passava a receber `EACCES: permission denied`. Agora a GUI copia dono, grupo e permissoes do ficheiro original antes do `rename()` (editor de ficheiros, upload e correcao de linhas invalidas).
+- **Testes**: `tests/run_reload_race_it.sh` (ASan; um server com a ligacao pendurada e' removido no reload). Falha na v1.80.0 com `heap-use-after-free` em `cs_connect_srv_th` e passa nesta.
 ## v1.80.0 (2026-12-01) - SERVER STANDBY: reader sem resposta deixa de ser desligado
 - **Problema**: quando um reader ficava 9 s sem responder a um ECM, o MultiCS desligava-o e voltava a ligar. Cada religacao e' um **login novo** no reader (num caso real: ~100 logins/hora no mesmo peer, com risco de ban), e ao desligar perdia-se tudo o que se sabia sobre os canais desse reader, por isso o mesmo canal voltava a ser pedido logo a seguir.
 - **Agora** (readers CCcam e newcamd):

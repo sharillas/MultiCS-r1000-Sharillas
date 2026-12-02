@@ -1,4 +1,4 @@
-# MultiCS r1000 v1.80.0 - by Sharillas
+# MultiCS r1000 v1.80.1 - by Sharillas
 
 ![C](https://img.shields.io/badge/C-00599C?style=flat&logo=c&logoColor=white) ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![Shell](https://img.shields.io/badge/Shell-4EAA25?style=flat&logo=gnubash&logoColor=white) ![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?style=flat&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black) ![CSS](https://img.shields.io/badge/CSS-1572B6?style=flat&logo=css3&logoColor=white)
 
@@ -24,7 +24,7 @@ Pacote anti-“cartões marcados”:
 **filtro CAID/SID por cliente** (`onlycaid`/`ignore` — anti troca de CW quando um canal vem em 2 CA systems)
 **SERVER FASTEST** (o load-balance prefere genericamente as fontes mais rápidas, por escalão de tempo de resposta).
 
-> **Versão:** v1.80.0 | **Licença:** Sharillas@2026
+> **Versão:** v1.80.1 | **Licença:** Sharillas@2026
 
 ---
 
@@ -64,13 +64,13 @@ Os binários são **estáticos musl** — correm em Debian, Ubuntu, CentOS, Rock
 **Sem git** (binário + configs da release):
 
 ```bash
-# 1. descarrega o binário e o pack de configs da release (v1.80.0)
-wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.80.0/multics.x64
-wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.80.0/multics-r1000-v1.80.0-configs.zip
+# 1. descarrega o binário e o pack de configs da release (v1.80.1)
+wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.80.1/multics.x64
+wget https://github.com/sharillas/MultiCS-r1000-Sharillas/releases/download/v1.80.1/multics-r1000-v1.80.1-configs.zip
 # 2. instala o binário e as configs (o serviço systemd está descrito nas notas da release)
 sudo mkdir -p /opt/multics /var/etc
 sudo install -m 755 multics.x64 /opt/multics/multics.x64
-unzip multics-r1000-v1.80.0-configs.zip -d /tmp/mcs-configs
+unzip multics-r1000-v1.80.1-configs.zip -d /tmp/mcs-configs
 sudo cp /tmp/mcs-configs/configs/* /var/etc/
 ```
 

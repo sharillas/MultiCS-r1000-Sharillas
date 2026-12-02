@@ -6798,32 +6798,71 @@ void free_cardlist(struct cs_card_data* card)
 
 
 
+// fix v1.80.1: crash (SEGV) em "Server Conn" ao editar linhas no painel. A thread de ligacao
+// (cs_connect_srv_th) escreve em srv->error/statmsg depois de um connect() bloqueante; se o reload
+// removia esse server entretanto, o free() deixava-a a escrever em memoria libertada.
+// Servers a ligar (status -1) passam para esta lista e so' sao libertados quando a thread acabar.
+static pthread_mutex_t zombie_srv_lock = PTHREAD_MUTEX_INITIALIZER;
+static struct server_data *zombie_srv = NULL;
+
+static void free_server_data(struct server_data *srv)
+{
+	pthread_mutex_destroy( &srv->lock );
+	if (srv->connection.status>0) disconnect_srv(srv);
+	// Sids
+	if (srv->sids) free(srv->sids);
+	// Cards
+	free_cardlist(srv->card);
+	//
+	free( srv );
+}
+
+static void remove_server_data(struct server_data *srv)
+{
+	if (srv->connection.status==-1) { // thread de ligacao ainda a usar este server: adiar o free
+		pthread_mutex_lock( &zombie_srv_lock );
+		srv->next = zombie_srv;
+		zombie_srv = srv;
+		pthread_mutex_unlock( &zombie_srv_lock );
+	}
+	else free_server_data( srv );
+}
+
+// chamado periodicamente por connect_servers: liberta os servers adiados cuja thread ja' terminou
+void reap_zombie_servers(void)
+{
+	struct server_data *done = NULL;
+	pthread_mutex_lock( &zombie_srv_lock );
+	struct server_data **pp = &zombie_srv;
+	while (*pp) {
+		struct server_data *srv = *pp;
+		if (srv->connection.status!=-1) {
+			*pp = srv->next;
+			srv->next = done;
+			done = srv;
+		}
+		else pp = &srv->next;
+	}
+	pthread_mutex_unlock( &zombie_srv_lock );
+	while (done) {
+		struct server_data *srv = done;
+		done = srv->next;
+		free_server_data( srv );
+	}
+}
+
 void remove_servers(struct config_data *cfg)
 {
 	while (cfg->server) {
 		struct server_data *srv = cfg->server;
 		cfg->server = srv->next;
-		pthread_mutex_destroy( &srv->lock );
-		if (srv->connection.status>0) disconnect_srv(srv);
-		// Sids
-		if (srv->sids) free(srv->sids);
-		// Cards
-		free_cardlist(srv->card);
-		//
-		free( srv );
+		remove_server_data( srv );
 	}
 
 	while (cfg->cacheexserver) {
 		struct server_data *srv = cfg->cacheexserver;
 		cfg->cacheexserver = srv->next;
-		pthread_mutex_destroy( &srv->lock );
-		if (srv->connection.status>0) disconnect_srv(srv);
-		// Sids
-		if (srv->sids) free(srv->sids);
-		// Cards
-		free_cardlist(srv->card);
-		//
-		free( srv );
+		remove_server_data( srv );
 	}
 
 }
@@ -7175,8 +7214,12 @@ void reread_config( struct config_data *cfg )
 	memcpy( cfg->cccam.version, newcfg.cccam.version, sizeof(cfg->cccam.version) );
 	memcpy( cfg->cccam.build, newcfg.cccam.build, sizeof(cfg->cccam.build) );
 
+	// fix v1.80.1: connect_servers percorre cfg.server/cacheexserver com prg.locksrvth; sem este lock
+	// o reload movia/removia nos da lista a meio dessa passagem.
+	pthread_mutex_lock( &prg.locksrvth );
 	update_servers( cfg, &newcfg );
 	update_cacheexservers( cfg, &newcfg );
+	pthread_mutex_unlock( &prg.locksrvth );
 
 
 	///////////////////////////////////////////////////////////////////////////

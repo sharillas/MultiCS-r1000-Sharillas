@@ -5,6 +5,7 @@ void cs_getclimsg();
 
 
 void disconnect_srv(struct server_data *srv);
+void reap_zombie_servers(void);
 
 // srv-cccam
 #ifdef CCCAM_SRV
